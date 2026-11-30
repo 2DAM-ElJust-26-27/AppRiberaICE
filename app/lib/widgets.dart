@@ -10,7 +10,7 @@ void obri(BuildContext context, Widget pantalla) {
 
 /// Espera unes dades del repositori: mentre arriben mostra un cercle,
 /// i si falla mostra el missatge de l'error (l'API no respon, 404...).
-/// T és el tipus de les dades: List<Centre>, Servei, Entitat...
+/// T és el tipus de les dades: `List<Centre>`, `Servei`, `Entitat`...
 Widget ambDades<T>(Future<T> futur, Widget Function(T dades) construeix) {
   return FutureBuilder<T>(
     future: futur,
