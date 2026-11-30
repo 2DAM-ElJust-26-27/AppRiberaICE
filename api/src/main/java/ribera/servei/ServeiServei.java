@@ -1,0 +1,63 @@
+package ribera.servei;
+
+import ribera.model.Filtre;
+import ribera.model.Referencia;
+import ribera.model.Servei;
+import ribera.repositori.FillsRepositori;
+import ribera.repositori.ServeiRepositori;
+
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static ribera.repositori.FillsRepositori.Pare.SERVEI;
+
+/**
+ * Lògica dels serveis socials (el nom és «servei del Servei»: la capa servei
+ * de l'entitat Servei).
+ */
+public class ServeiServei {
+
+    private final ServeiRepositori serveis;
+    private final FillsRepositori fills;
+
+    public ServeiServei(ServeiRepositori serveis, FillsRepositori fills) {
+        this.serveis = serveis;
+        this.fills = fills;
+    }
+
+    /**
+     * Llista filtrada al servidor. A cada servei li afegim per a qui és, on es fa i en quin
+     * tipus de lloc: així l'assistent de l'app pot preparar la pregunta següent.
+     */
+    public List<Servei> llista(Filtre filtre) throws SQLException {
+        Validacio.filtre(filtre);
+        List<Servei> trobats = serveis.tots(filtre);
+
+        // Tres consultes per a tots els serveis (no tres per cada servei)
+        Map<Long, List<Referencia>> collectius = serveis.collectiusPerServei();
+        Map<Long, List<Referencia>> municipis = serveis.municipisPerServei();
+        Map<Long, List<Referencia>> tipus = serveis.tipusCentrePerServei();
+
+        List<Servei> resultat = new ArrayList<>();
+        for (Servei s : trobats) {
+            resultat.add(s.ambUbicacions(
+                    collectius.getOrDefault(s.id(), List.of()),
+                    municipis.getOrDefault(s.id(), List.of()),
+                    tipus.getOrDefault(s.id(), List.of())));
+        }
+        return resultat;
+    }
+
+    /** Fitxa completa: per a qui és, contactes, horaris i qui el presta i on. */
+    public Servei fitxa(long id) throws SQLException {
+        Validacio.id(id);
+        Servei servei = serveis.perId(id);
+        if (servei == null) {
+            throw new NoTrobatException("No existeix cap servei amb l'id " + id);
+        }
+        return servei.ambDetall(serveis.collectius(id), fills.contactes(SERVEI, id),
+                fills.horaris(SERVEI, id), serveis.prestacions(id));
+    }
+}

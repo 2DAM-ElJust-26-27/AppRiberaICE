@@ -1,4 +1,4 @@
-package ribera;
+package ribera.importador;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -8,12 +8,51 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import ribera.model.Cataleg;
+import ribera.model.Centre;
+import ribera.model.Municipi;
+import ribera.model.Referencia;
+
 /**
  * Llig un fitxer CSV. No podem fer split(",") perquè hi ha textos amb comes
  * entre cometes, com "Cullera, València".
  * Regla de les dades: \N sense cometes vol dir nul.
  */
 public class LectorCsv {
+
+    // ------------------------------------------------------------------ fitxers del projecte → entitats
+
+    /** catalegs.csv: forma_juridica, tipus_centre i collectiu en un sol fitxer (columna «tipus»). */
+    public static List<Cataleg> catalegs(Path fitxer) throws IOException {
+        List<Cataleg> resultat = new ArrayList<>();
+        for (Map<String, String> fila : llegeix(fitxer)) {
+            resultat.add(new Cataleg(fila.get("tipus"), fila.get("codi"), fila.get("nom")));
+        }
+        return resultat;
+    }
+
+    /** territori.csv: cada municipi repeteix el codi i el nom de la seua comarca. */
+    public static List<Municipi> territori(Path fitxer) throws IOException {
+        List<Municipi> resultat = new ArrayList<>();
+        for (Map<String, String> fila : llegeix(fitxer)) {
+            Referencia comarca = new Referencia(null, fila.get("comarca_codi"), fila.get("comarca_nom"));
+            resultat.add(new Municipi(null, fila.get("codi"), fila.get("nom"), comarca));
+        }
+        return resultat;
+    }
+
+    /** punts-centres.csv (complements): només codi del centre, coordenades i precisió. */
+    public static List<Centre> punts(Path fitxer) throws IOException {
+        List<Centre> resultat = new ArrayList<>();
+        for (Map<String, String> fila : llegeix(fitxer)) {
+            resultat.add(new Centre(null, fila.get("codi"), null, null, null, null, null, null, null,
+                    Double.valueOf(fila.get("latitud")), Double.valueOf(fila.get("longitud")),
+                    fila.get("precisio_punt"), null, null, null));
+        }
+        return resultat;
+    }
+
+    // ------------------------------------------------------------------ CSV genèric
 
     public static List<Map<String, String>> llegeix(Path fitxer) throws IOException {
         return parseja(Files.readString(fitxer));

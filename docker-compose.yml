@@ -2,6 +2,7 @@
 #   docker compose up -d --build
 # 1. bd: PostgreSQL crea les taules la primera vegada (bd/01-esquema.sql).
 # 2. importador: aplicació de consola Java que carrega dades/ i s'acaba.
+#    Es pot repetir: la segona vegada actualitza i no duplica res.
 # 3. api: arranca quan l'importador ha acabat i escolta al port 8080.
 services:
   bd:
@@ -12,7 +13,8 @@ services:
       POSTGRES_USER: ribera
       POSTGRES_PASSWORD: ribera
     ports:
-      - "5432:5432"
+      # 15432 a l'ordinador: així no xoca amb un PostgreSQL instal·lat a Windows
+      - "15432:5432"
     volumes:
       - ./bd:/docker-entrypoint-initdb.d:ro
       - dades-bd:/var/lib/postgresql/data
@@ -36,7 +38,7 @@ services:
     volumes:
       - ./dades:/dades:ro
     # Mateix programa que l'API, però executant la classe Importador
-    entrypoint: ["java", "-Dfile.encoding=UTF-8", "-cp", "api.jar", "ribera.Importador", "/dades/sprint-1", "/dades/complements"]
+    entrypoint: ["java", "-Dfile.encoding=UTF-8", "-cp", "api.jar", "ribera.importador.Importador", "/dades/sprint-1", "/dades/complements"]
 
   api:
     build: ./api
