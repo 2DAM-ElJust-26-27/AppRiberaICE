@@ -1,15 +1,27 @@
 import 'package:flutter/material.dart';
 
+import 'dades/repositori.dart';
+import 'dades/servei_http.dart';
 import 'pantalles/assistent.dart';
 import 'pantalles/centres.dart';
 import 'pantalles/entitats.dart';
 
+/// Adreça de l'API. Es pot canviar en arrancar:
+///   flutter run -d chrome --dart-define=API_URL=http://localhost:8080
+/// (emulador Android: http://10.0.2.2:8080)
+const String urlApi = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:8080');
+
 void main() {
-  runApp(const App());
+  // Ací es creen les dependències una sola vegada i es passen per constructor:
+  // pantalla → repositori → servei HTTP
+  final repositori = Repositori(ServeiHttp(urlApi));
+  runApp(App(repositori: repositori));
 }
 
 class App extends StatelessWidget {
-  const App({super.key});
+  final Repositori repositori;
+
+  const App({super.key, required this.repositori});
 
   @override
   Widget build(BuildContext context) {
@@ -17,14 +29,16 @@ class App extends StatelessWidget {
       title: 'Connectant la Ribera',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: const Color(0xFF2E7D5B), useMaterial3: true),
-      home: const Inici(),
+      home: Inici(repositori: repositori),
     );
   }
 }
 
 /// Pantalla principal amb les tres pestanyes.
 class Inici extends StatefulWidget {
-  const Inici({super.key});
+  final Repositori repositori;
+
+  const Inici({super.key, required this.repositori});
 
   @override
   State<Inici> createState() => _IniciState();
@@ -38,7 +52,11 @@ class _IniciState extends State<Inici> {
     // IndexedStack manté les pestanyes vives: en tornar, no es tornen a carregar
     final pantalla = IndexedStack(
       index: _pestanya,
-      children: const [PantallaCentres(), PantallaAssistent(), PantallaEntitats()],
+      children: [
+        PantallaCentres(repositori: widget.repositori),
+        PantallaAssistent(repositori: widget.repositori),
+        PantallaEntitats(repositori: widget.repositori),
+      ],
     );
 
     // Pantalla gran (ordinador): barra vertical a la dreta responsive que cambia a barra inferior en mòbil. La barra vertical té els botons centrats en vertical.

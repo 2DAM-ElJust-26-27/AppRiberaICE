@@ -1,32 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'models.dart';
+
 /// Obri una pantalla nova damunt de l'actual.
 void obri(BuildContext context, Widget pantalla) {
   Navigator.push(context, MaterialPageRoute(builder: (context) => pantalla));
 }
 
-/// Espera unes dades de l'API: mentre arriben mostra un cercle,
-/// i si falla mostra un missatge d'error.
-
-/// T -> recibe Servei, Entitat, Center...
+/// Espera unes dades del repositori: mentre arriben mostra un cercle,
+/// i si falla mostra el missatge de l'error (l'API no respon, 404...).
+/// T és el tipus de les dades: List<Centre>, Servei, Entitat...
 Widget ambDades<T>(Future<T> futur, Widget Function(T dades) construeix) {
   return FutureBuilder<T>(
     future: futur,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
-        return const Center(
+        return Center(
           child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text('No s\'ha pogut connectar amb l\'API. Està arrancat Docker?', textAlign: TextAlign.center),
+            padding: const EdgeInsets.all(24),
+            child: Text('${snapshot.error}', textAlign: TextAlign.center),
           ),
         );
       }
-      if (!snapshot.hasData) {  /// contiene información sobre el estado de la petición a la API
+      if (!snapshot.hasData) {
         return const Center(child: CircularProgressIndicator());
       }
       return construeix(snapshot.data as T);
     },
+  );
+}
+
+/// Fila d'una llista que obri una altra fitxa.
+Widget enllac(BuildContext context, String titol, Widget Function() pantalla, {String? subtitol}) {
+  return ListTile(
+    contentPadding: EdgeInsets.zero,
+    title: Text(titol),
+    subtitle: subtitol == null ? null : Text(subtitol),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: () => obri(context, pantalla()),
   );
 }
 
@@ -61,14 +73,14 @@ Widget dada(String etiqueta, Object? valor) {
 }
 
 /// Telèfons, correus i webs. En tocar-los s'obri l'aplicació corresponent.
-List<Widget> contactes(List contactes) {
+List<Widget> contactes(List<Contacte> contactes) {
   return [
     for (final c in contactes)
       ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: Icon(_icona(c['tipus'])),
-        title: Text(c['valor']),
-        onTap: () => launchUrl(_enllac(c['tipus'], c['valor'])),
+        leading: Icon(_icona(c.tipus)),
+        title: Text(c.valor),
+        onTap: () => launchUrl(_enllac(c.tipus, c.valor)),
       ),
   ];
 }

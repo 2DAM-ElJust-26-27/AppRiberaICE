@@ -1,56 +1,72 @@
 import 'package:flutter/material.dart';
 
-import '../api.dart';
+import '../dades/repositori.dart';
 import '../models.dart';
 import '../widgets.dart';
 import 'fitxa_servei.dart';
 
-/// Pestanya Serveis: l'assistent «Kevin» fa tres preguntes
-/// i va filtrant la llista de serveis.
+/// Pestanya Serveis: l'assistent «Kevin» fa tres preguntes.
+/// Cada resposta es convertix en un filtre que aplica l'API (no l'app).
+/// Es pot tornar arrere sense perdre les respostes i veure els resultats en qualsevol moment.
 class PantallaAssistent extends StatefulWidget {
-  const PantallaAssistent({super.key});
+  final Repositori repositori;
+
+  const PantallaAssistent({super.key, required this.repositori});
 
   @override
   State<PantallaAssistent> createState() => _PantallaAssistentState();
 }
 
 class _PantallaAssistentState extends State<PantallaAssistent> {
-  final Future<List<Servei>> _serveis = getServeis();
-
-  int _pas = 0;         // 0, 1 o 2: pregunta actual. 3: resultats
-  String? _collectiu;   // null = qualsevol
-  String? _municipi;
-  String? _tipus;
-
   static const _preguntes = [
     'Per a qui és l\'ajuda?',
     'En quin municipi la necessites?',
     'Quin tipus de lloc prefereixes?',
   ];
 
-  /// Serveis que encaixen amb les respostes donades fins ara.
-  List<Servei> _filtra(List<Servei> serveis) {
-    return serveis.where((s) {
-      if (_collectiu != null && !s.collectius.contains(_collectiu)) return false;
-      if (_municipi != null && !s.municipis.contains(_municipi)) return false;
-      if (_tipus != null && !s.tipus.contains(_tipus)) return false;
-      return true;
-    }).toList();
+  /// Resposta de cada pregunta (null = qualsevol). Es guarden encara que tornem arrere.
+  final List<Referencia?> _respostes = [null, null, null];
+  int _pas = 0;                   // pregunta actual: 0, 1 o 2. 3 = ja no queden preguntes
+  bool _veureResultats = false;   // l'usuari vol veure la llista ja
+
+  late Future<List<Servei>> _candidats = _demana();
+
+  /// Demana a l'API els serveis que complixen les respostes de les preguntes ja passades.
+  Future<List<Servei>> _demana() {
+    return widget.repositori.serveis(
+      collectiu: _pas > 0 ? _respostes[0]?.id : null,
+      municipi: _pas > 1 ? _respostes[1]?.id : null,
+      tipus: _pas > 2 ? _respostes[2]?.id : null,
+    );
   }
 
-  /// Opcions de la pregunta actual i quants serveis té cadascuna.
-  /// Exemple: {Gent gran: 5, Infància: 3}
-  Map<String, int> _opcions(List<Servei> serveis) {
-    final recomptes = <String, int>{};
+  /// Canvia de pas i torna a demanar els serveis.
+  void _vesAlPas(int pas) {
+    setState(() {
+      _pas = pas;
+      _veureResultats = false;
+      _candidats = _demana();
+    });
+  }
+
+  void _respon(Referencia? valor) {
+    _respostes[_pas] = valor;
+    _vesAlPas(_pas + 1);
+  }
+
+  /// A la pregunta anterior, amb la resposta que hi havíem donat marcada.
+  void _enrere() => _vesAlPas(_pas - 1);
+
+  void _reinicia() {
+    _respostes.fillRange(0, 3, null);
+    _vesAlPas(0);
+  }
+
+  /// Opcions de la pregunta actual a partir dels serveis que queden, i quants n'hi ha de cada.
+  Map<Referencia, int> _opcions(List<Servei> serveis) {
+    final recomptes = <Referencia, int>{};
     for (final s in serveis) {
-      final List<String> valors;
-      if (_pas == 0) {
-        valors = s.collectius;
-      } else if (_pas == 1) {
-        valors = s.municipis;
-      } else {
-        valors = s.tipus;
-      }
+      final valors = [s.collectius, s.municipis, s.tipusCentre][_pas];
       for (final v in valors) {
         recomptes[v] = (recomptes[v] ?? 0) + 1;
       }
@@ -58,34 +74,12 @@ class _PantallaAssistentState extends State<PantallaAssistent> {
     return recomptes;
   }
 
-  void _respon(String? valor) {
-    setState(() {
-      if (_pas == 0) _collectiu = valor;
-      if (_pas == 1) _municipi = valor;
-      if (_pas == 2) _tipus = valor;
-      _pas++;
-    });
-  }
-
-  void _reinicia() {
-    setState(() {
-      _pas = 0;
-      _collectiu = null;
-      _municipi = null;
-      _tipus = null;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Serveis')),
-      body: ambDades(_serveis, (serveis) {
-        final candidats = _filtra(serveis);
-        final opcions = _opcions(candidats);
-        // Parem de preguntar si ja hem fet les 3, si queden pocs serveis o si no hi ha opcions
-        final acabat = _pas >= 3 || candidats.length <= 3 || opcions.isEmpty;
-
+      body: ambDades(_candidats, (serveis) {
+        final resultats = _veureResultats || _pas >= 3;
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -94,45 +88,83 @@ class _PantallaAssistentState extends State<PantallaAssistent> {
               title: Text('Hola, sóc en Kevin'),
               subtitle: Text('Et faré unes preguntes per trobar el servei que necessites.'),
             ),
-            const SizedBox(height: 16),
-            if (acabat) ..._resultats(candidats) else ..._pregunta(opcions, candidats.length),
+            _resumRespostes(),
+            const SizedBox(height: 8),
+            if (resultats) ..._resultats(serveis) else ..._pregunta(serveis),
           ],
         );
       }),
     );
   }
 
-  List<Widget> _pregunta(Map<String, int> opcions, int total) {
+  /// Respostes donades fins ara (només les de les preguntes ja passades).
+  Widget _resumRespostes() {
+    final donades = [
+      for (var i = 0; i < _pas && i < 3; i++)
+        if (_respostes[i] != null) _respostes[i]!.nom,
+    ];
+    if (donades.isEmpty) return const SizedBox.shrink();
+    return Wrap(spacing: 8, children: [for (final r in donades) Chip(label: Text(r))]);
+  }
+
+  List<Widget> _pregunta(List<Servei> serveis) {
+    final opcions = _opcions(serveis);
+    final marcada = _respostes[_pas];
     return [
       Text(_preguntes[_pas], style: Theme.of(context).textTheme.titleLarge),
-      Text('Ara mateix encaixen $total serveis'),
+      Text('Ara mateix encaixen ${serveis.length} serveis'),
       const SizedBox(height: 8),
+      if (opcions.isEmpty) const Text('Cap dels serveis que queden té aquesta dada. Pots continuar.'),
       for (final opcio in opcions.keys)
         Card(
           child: ListTile(
-            title: Text(opcio),
+            leading: Icon(opcio == marcada ? Icons.check_circle : Icons.circle_outlined),
+            title: Text(opcio.nom),
             trailing: Text('${opcions[opcio]}'),
             onTap: () => _respon(opcio),
           ),
         ),
       TextButton(onPressed: () => _respon(null), child: const Text('Qualsevol')),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        children: [
+          if (_pas > 0) OutlinedButton.icon(onPressed: _enrere, icon: const Icon(Icons.arrow_back), label: const Text('Enrere')),
+          FilledButton(
+            onPressed: () => setState(() => _veureResultats = true),
+            child: Text('Veure els ${serveis.length} serveis ara'),
+          ),
+        ],
+      ),
     ];
   }
 
   List<Widget> _resultats(List<Servei> serveis) {
     return [
-      Text('Et recomane aquests serveis:', style: Theme.of(context).textTheme.titleLarge),
+      Text(serveis.isEmpty ? 'Cap servei complix totes les respostes' : 'Et recomane aquests serveis:',
+          style: Theme.of(context).textTheme.titleLarge),
+      if (serveis.isEmpty) const Text('Torna arrere i canvia alguna resposta, o tria «Qualsevol».'),
       const SizedBox(height: 8),
       for (final s in serveis)
         Card(
           child: ListTile(
             title: Text(s.nom),
             subtitle: Text(s.descripcio ?? ''),
-            onTap: () => obri(context, FitxaServei(s.id)),
+            onTap: () => obri(context, FitxaServei(widget.repositori, s.id)),
           ),
         ),
       const SizedBox(height: 8),
-      OutlinedButton(onPressed: _reinicia, child: const Text('Torna a començar')),
+      Wrap(
+        spacing: 8,
+        children: [
+          if (_pas >= 3)
+            OutlinedButton.icon(onPressed: _enrere, icon: const Icon(Icons.arrow_back), label: const Text('Enrere')),
+          // Encara queden preguntes: es pot continuar filtrant encara que hi haja pocs resultats
+          if (_pas < 3)
+            FilledButton(onPressed: () => setState(() => _veureResultats = false), child: const Text('Continuar filtrant')),
+          TextButton(onPressed: _reinicia, child: const Text('Torna a començar')),
+        ],
+      ),
     ];
   }
 }

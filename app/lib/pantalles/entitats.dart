@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../api.dart';
+import '../dades/repositori.dart';
 import '../models.dart';
 import '../widgets.dart';
 import 'fitxa_entitat.dart';
 
 /// Pestanya Entitats: llista de les organitzacions.
 class PantallaEntitats extends StatefulWidget {
-  const PantallaEntitats({super.key});
+  final Repositori repositori;
+
+  const PantallaEntitats({super.key, required this.repositori});
 
   @override
   State<PantallaEntitats> createState() => _PantallaEntitatsState();
 }
 
 class _PantallaEntitatsState extends State<PantallaEntitats> {
-  final Future<List<Entitat>> _entitats = getEntitats();
+  late final Future<List<Entitat>> _entitats = widget.repositori.entitats();
 
   @override
   Widget build(BuildContext context) {
@@ -27,8 +29,8 @@ class _PantallaEntitatsState extends State<PantallaEntitats> {
               ListTile(
                 leading: const Icon(Icons.apartment),
                 title: Text(e.nom),
-                subtitle: Text([e.formaJuridica, e.municipi].where((x) => x != null).join(' · ')),
-                onTap: () => obri(context, FitxaEntitat(e.id)),
+                subtitle: Text([e.formaJuridica?.nom, e.municipi?.nom].whereType<String>().join(' · ')),
+                onTap: () => obri(context, FitxaEntitat(widget.repositori, e.id)),
               ),
           ],
         );
