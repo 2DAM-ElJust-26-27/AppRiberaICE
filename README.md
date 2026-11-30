@@ -14,23 +14,27 @@ Aquest repositori conté **només la part d'usuari** (consulta): no hi ha part d
 | Dades del Sprint 1 | XML · CSV · JSON (originals, sense modificar) | [`dades/sprint-1/`](dades/sprint-1) |
 | Dades complementàries | punts de 16 centres geocodificats amb CartoCiudad (IGN/CNIG) | [`dades/complements/`](dades/complements) |
 
-La planificació i les decisions estan a [`docs/GUIA.md`](docs/GUIA.md).
+La planificació i les decisions estan a [`docs/GUIA.md`](docs/GUIA.md). Arquitectura (C4 i UML):
+[`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) · model de dades: [`docs/MODEL-DADES.md`](docs/MODEL-DADES.md) ·
+contracte de l'API: [`docs/CONTRACTE.md`](docs/CONTRACTE.md).
 
 ## Arrencada ràpida
 
 ### 1. Servidor (BD + API)
 
 Cal tindre Docker en marxa (Docker Desktop o Docker Engine amb el complement Docker Compose).
-Executeu les ordres des de l’arrel del repositori. Els ports 5432 i 8080 han d’estar lliures.
+Executeu les ordres des de l’arrel del repositori. Els ports 15432 i 8080 han d’estar lliures.
 
 ```bash
 docker compose up -d --build
 ```
 
-- `ribera-bd`: PostgreSQL 16 al port **5432** (BD `ribera`, usuari `ribera`, contrasenya `ribera`).
+- `ribera-bd`: PostgreSQL 16 al port **15432** de l'ordinador (BD `ribera`, usuari `ribera`, contrasenya `ribera`).
+  Usem 15432 i no 5432 perquè no xoque amb un PostgreSQL instal·lat a Windows.
   La primera vegada executa `bd/01-esquema.sql` i crea les taules.
 - `ribera-importador`: aplicació de consola Java que carrega `dades/` a la base de dades i
-  s'acaba. Si la base de dades ja té dades, no fa res. Per veure què ha importat:
+  s'acaba. Es pot repetir: la segona vegada actualitza els registres pel seu codi i no duplica
+  res. Si un codi no existeix, diu el fitxer i el camí i no guarda res. Per veure què ha fet:
 
 ```bash
 docker compose logs importador
@@ -51,9 +55,11 @@ Cal tindre Flutter instal·lat i Chrome disponible. El `pubspec.lock` actual ind
 Tres pestanyes (Centres és la primera en obrir l'app):
 
 - **Serveis**: l'assistent guiat «Kevin» pregunta per a qui és l'ajuda, en quin municipi i quin tipus de
-  lloc, i proposa els serveis que encaixen (només ofereix opcions amb resultats i permet triar «Qualsevol»).
+  lloc. Cada resposta filtra a l'API. Es poden veure els resultats en qualsevol moment, continuar
+  filtrant i tornar arrere sense perdre les respostes.
 - **Centres**: mapa d’OpenStreetMap amb un filtre per servei. Es pot alternar entre el mapa i la
-  llista de centres. Els que no tenen coordenades només apareixen en la vista de llista.
+  llista. Els centres sense coordenades s'obrin des d'un botó del mapa i des de la llista. Si el
+  mapa base no carrega, ho avisa i la resta funciona igual.
 - **Entitats**: llista d'entitats amb la seua forma jurídica i municipi, i accés a la fitxa de cada entitat.
 
 
@@ -81,15 +87,19 @@ Per executar en Android cal tindre l’SDK i un emulador configurats. Consulteu 
 
 ## API (només lectura)
 
+Capes: `controlador → servei → repositori → entitats`. Detall de paràmetres, exemples i codis
+d'error a [`docs/CONTRACTE.md`](docs/CONTRACTE.md).
+
 | Ruta | Què torna |
 | --- | --- |
-| `GET /api/centres` | tots els centres (amb latitud i longitud si en tenen) |
-| `GET /api/centres?servei={id}` | només els centres on es fa aquest servei |
+| `GET /api/centres?servei=&collectiu=&municipi=&tipus=` | centres; tots els filtres són opcionals i es combinen |
 | `GET /api/centres/{id}` | fitxa: titular, gestor, contactes, horaris i serveis |
-| `GET /api/serveis` | tots els serveis amb els seus col·lectius, municipis i tipus de centre |
-| `GET /api/serveis?municipi={id}` | serveis prestats en un centre d'aquest municipi |
-| `GET /api/serveis/{id}` | fitxa: col·lectius, contactes, horaris, entitats i centres |
+| `GET /api/serveis?collectiu=&municipi=&tipus=` | serveis amb els seus col·lectius, municipis i tipus de centre |
+| `GET /api/serveis/{id}` | fitxa: col·lectius, contactes, horaris i prestacions (entitat i centres) |
 | `GET /api/entitats` · `GET /api/entitats/{id}` | entitats i la seua fitxa |
+
+Errors en JSON `{"error": "..."}`: **400** paràmetre no vàlid, **404** no existeix, **500** error
+intern sense detalls. Una llista buida és un **200** amb `[]`.
 
 ## Desenvolupament sense Docker
 
@@ -100,14 +110,14 @@ Cal tindre Java 21, Maven i PostgreSQL 16. La base de dades `ribera` ha d’exis
 cd api
 mvn package
 
-# 1. Importador (aplicació de consola): carrega dades/ si la base de dades està buida
-java -cp target/api.jar ribera.Importador ../dades/sprint-1 ../dades/complements
+# 1. Importador (aplicació de consola): carrega o actualitza dades/
+java -cp target/api.jar ribera.importador.Importador ../dades/sprint-1 ../dades/complements
 
 # 2. API
 java -jar target/api.jar
 ```
 
-Variables d'entorn: `BD_URL`, `BD_USUARI`, `BD_CONTRASENYA`.
+Variables d'entorn: `BD_URL`, `BD_USUARI`, `BD_CONTRASENYA` (per defecte `jdbc:postgresql://localhost:5432/ribera`).
 
 ## Proves
 
@@ -122,7 +132,7 @@ docker compose exec bd createdb -U ribera ribera_proves
 ```bash
 # Java: lector CSV (sempre) + importador i API (amb una BD de proves que s'esborra!)
 cd api
-BD_PROVES_URL=jdbc:postgresql://localhost:5432/ribera_proves mvn test
+BD_PROVES_URL=jdbc:postgresql://localhost:15432/ribera_proves mvn test
 
 # Flutter (des de la carpeta api del pas anterior)
 cd ../app
@@ -130,5 +140,8 @@ flutter pub get
 flutter test
 ```
 
-Les proves d'integració comproven els recomptes de `manifest.json`, algunes consultes de
-`comprovacions.json` i les respostes de l'API (llistes, fitxes i errors 404/400).
+- **Java (22 proves):** recomptes de `manifest.json`, els conjunts de `comprovacions.json`
+  demanats a l'API (filtres combinats), segona càrrega sense duplicats, correcció que no
+  s'esborra, codi erroni amb el camí i rollback, i errors 400/404/500 en JSON.
+- **Flutter:** JSON → entitats (`models_test.dart`) i el repositori amb un client HTTP fals
+  (`repositori_test.dart`).

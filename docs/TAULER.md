@@ -1,0 +1,38 @@
+# Tauler del Sprint 1 · Connectant la Ribera
+
+**Objectiu:** integrar les dades del sprint en PostgreSQL, servir-les amb una API per capes
+i consultar-les des de l'app Flutter (directori, assistent, fitxes i mapa).
+
+Aquesta llista és la base per al tauler de GitHub Projects: cada fila és una targeta.
+Ompliu la columna **Responsable** amb qui ho ha fet i enllaceu l'issue o el commit.
+
+| # | Tasca | Àrea | Estat | Responsable | Evidència |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Disseny E/R conceptual i cardinalitats | BD | Fet | | issue #2 · `docs/MODEL-DADES.md` |
+| 2 | Creació de taules (`bd/01-esquema.sql`) | BD | Fet | | issue #3 |
+| 3 | Importador de consola: lectors CSV, XML i JSON | Importació | Fet | | issue #4 · `importador/Lector*.java` |
+| 4 | Importador repetible (insert o update per codi) i camí de l'error | Importació | Fet | | `ImportadorTest` |
+| 5 | Punts dels centres documentats (`dades/complements`) | Dades | Fet | | `LLEGEIX-ME.md` dels complements |
+| 6 | API: model, repositoris, serveis i controladors | API | Fet | | `api/src/main/java/ribera/` |
+| 7 | API: filtres combinats al servidor | API | Fet | | `ApiTest` (comprovacions.json) |
+| 8 | API: errors 400, 404 i 500 en JSON | API | Fet | | `GestorErrors` · `CONTRACTE.md` |
+| 9 | Docker Compose: bd, importador i api | Servidor | Fet | | `docker-compose.yml` |
+| 10 | App: ServeiHttp i Repositori injectats | App | Fet | | `app/lib/dades/` · `repositori_test.dart` |
+| 11 | App: pestanya Centres (mapa, llista, filtre per servei) | App | Fet | | `pantalles/centres.dart` |
+| 12 | App: mapa sense cartografia i centres sense punt | App | Fet | | `pantalles/centres.dart` |
+| 13 | App: assistent Kevin (filtres a l'API, continuar i enrere) | App | Fet | | `pantalles/assistent.dart` |
+| 14 | App: fitxes de centre, servei i entitat | App | Fet | | `pantalles/fitxa_*.dart` |
+| 15 | App: navegació adaptable (barra inferior / rail) | App | Fet | | `main.dart` |
+| 16 | Proves Java i Flutter | Qualitat | Fet | | `mvn test` · `flutter test` |
+| 17 | Documentació: GUIA, C4, UML, contracte | Docs | Fet | | `docs/` |
+| 18 | Demostració en mòbil (emulador Android) | App | **Pendent** | | captura o vídeo |
+| 19 | Memòria tècnica i guió de la defensa actualitzats | Docs | **Pendent** | | |
+
+## Canvis de prioritat del sprint
+
+- **Simplificació i després arquitectura per capes.** Primer vam reduir el codi per poder
+  explicar-lo; la correcció del sprint ens va demanar les capes vistes a classe
+  (controlador → servei → repositori → entitats i repositori a l'app). Vam prioritzar-ho
+  per davant de noves funcionalitats.
+- **Filtres al servidor.** L'assistent filtrava a l'app; ho vam passar a l'API perquè
+  «salut mental greu + Cullera» donava resultats incorrectes.
