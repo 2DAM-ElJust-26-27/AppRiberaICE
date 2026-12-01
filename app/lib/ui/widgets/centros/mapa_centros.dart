@@ -6,7 +6,6 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:connectant_ribera/domain/entities/centro.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
-import 'package:connectant_ribera/ui/theme/colores.dart';
 import 'package:connectant_ribera/ui/widgets/centros/aviso_mapa.dart';
 
 class MapaCentros extends StatefulWidget {
@@ -44,6 +43,7 @@ class _MapaCentrosState extends State<MapaCentros> {
   Widget build(BuildContext context) {
     final conUbicacion = widget.centros.where((c) => c.tieneUbicacion).toList();
     final sinUbicacion = widget.centros.where((c) => !c.tieneUbicacion).toList();
+    final esquema = Theme.of(context).colorScheme;
     return Stack(children: [
       FlutterMap(mapController: _controlador,
         options: const MapOptions(initialCenter: LatLng(39.15, -0.35), initialZoom: 10,
@@ -55,7 +55,7 @@ class _MapaCentrosState extends State<MapaCentros> {
             Marker(point: LatLng(centro.latitud!, centro.longitud!), width: 40, height: 40,
               alignment: Alignment.topCenter, child: GestureDetector(
                 onTap: () => widget.alSeleccionar(centro),
-                child: Icon(Icons.location_on, size: 40, color: Theme.of(context).colorScheme.primary))),
+                child: Icon(Icons.location_on, size: 40, color: esquema.primary))),
           ]),
           const SimpleAttributionWidget(source: Text('OpenStreetMap')),
         ]),
@@ -69,11 +69,11 @@ class _MapaCentrosState extends State<MapaCentros> {
       // Botones de zoom abajo a la derecha, por encima de la atribución del mapa.
       Positioned(right: 12, bottom: 32, child: Column(mainAxisSize: MainAxisSize.min, children: [
         FloatingActionButton.small(heroTag: null, tooltip: 'Acercar',
-          backgroundColor: Colors.white, foregroundColor: colorPrincipal,
+          backgroundColor: esquema.surface, foregroundColor: esquema.primary,
           onPressed: _acercar, child: const Icon(Icons.add)),
         const SizedBox(height: 8),
         FloatingActionButton.small(heroTag: null, tooltip: 'Alejar',
-          backgroundColor: Colors.white, foregroundColor: colorPrincipal,
+          backgroundColor: esquema.surface, foregroundColor: esquema.primary,
           onPressed: _alejar, child: const Icon(Icons.remove)),
       ])),
     ]);

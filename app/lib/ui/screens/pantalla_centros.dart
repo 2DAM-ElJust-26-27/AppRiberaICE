@@ -7,6 +7,7 @@ import 'package:connectant_ribera/domain/entities/servicio.dart';
 import 'package:connectant_ribera/domain/repositories/repositorio_centros.dart';
 import 'package:connectant_ribera/domain/repositories/repositorio_servicios.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
+import 'package:connectant_ribera/ui/widgets/common/boton_contraste.dart';
 import 'package:connectant_ribera/ui/widgets/common/carga_datos.dart';
 import 'package:connectant_ribera/ui/widgets/centros/filtro_centros.dart';
 import 'package:connectant_ribera/ui/widgets/centros/lista_centros.dart';
@@ -53,7 +54,7 @@ class _PantallaCentrosState extends State<PantallaCentros> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(tr(context, 'centros')), actions: [IconButton(
+    appBar: AppBar(title: Text(tr(context, 'centros')), actions: [const BotonContraste(), IconButton(
       tooltip: tr(context, _verLista ? 'verMapa' : 'verLista'),
       icon: Icon(_verLista ? Icons.map : Icons.list),
       onPressed: () => setState(() => _verLista = !_verLista))]),

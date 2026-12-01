@@ -7,6 +7,7 @@ import 'package:connectant_ribera/domain/entities/servicio.dart';
 import 'package:connectant_ribera/domain/repositories/repositorio_servicios.dart';
 import 'package:connectant_ribera/domain/logic/logica_asistente.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
+import 'package:connectant_ribera/ui/widgets/common/boton_contraste.dart';
 import 'package:connectant_ribera/ui/widgets/common/carga_datos.dart';
 import 'package:connectant_ribera/ui/widgets/asistente/resumen_respuestas.dart';
 import 'package:connectant_ribera/ui/widgets/asistente/pregunta_asistente.dart';
@@ -61,7 +62,7 @@ class _PantallaAsistenteState extends State<PantallaAsistente> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(tr(context, 'servicios'))),
+    appBar: AppBar(title: Text(tr(context, 'servicios')), actions: const [BotonContraste()]),
     body: cargaDatos(_candidatos, (servicios) {
       final resultados = _verResultados || _paso >= 3;
       return ListView(padding: const EdgeInsets.all(16), children: [

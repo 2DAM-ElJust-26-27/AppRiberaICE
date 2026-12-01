@@ -3,7 +3,6 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
-import 'package:connectant_ribera/ui/theme/colores.dart';
 
 class Seccion extends StatelessWidget {
   final String titulo;
@@ -15,7 +14,7 @@ class Seccion extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [const SizedBox(height: 24),
       Text(titulo, style: Theme.of(context).textTheme.titleMedium
-        ?.copyWith(color: colorPrincipal, fontWeight: FontWeight.bold)),
+        ?.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
       const Divider(),
       if (hijos.isEmpty) Text(tr(context, 'noConsta'),
         style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),

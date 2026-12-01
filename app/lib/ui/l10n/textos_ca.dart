@@ -50,5 +50,6 @@ const Map<String, String> textosCa = {
   "observaciones": "Observacions",
   "paraQuien": "Per a qui és",
   "prestaciones": "Qui el presta i on",
+  "contraste": "Contrast",
   "errorConexion": "No s'ha pogut connectar amb l'API. Està arrancat Docker?",
 };
