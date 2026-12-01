@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
+import 'package:connectant_ribera/ui/theme/colores.dart';
 import 'package:connectant_ribera/domain/entities/servicio.dart';
 
 class FiltroCentros extends StatelessWidget {
@@ -13,12 +14,20 @@ class FiltroCentros extends StatelessWidget {
     required this.alSeleccionar});
 
   @override
-  Widget build(BuildContext context) => DropdownButton<int?>(
-    isExpanded: true, value: seleccionado,
-    items: [DropdownMenuItem(value: null, child: Text(tr(context, 'todosServicios'))),
-      for (final servicio in servicios.where((s) => s.tieneCentros))
-        DropdownMenuItem(value: servicio.id, child: Text(servicio.nombre, overflow: TextOverflow.ellipsis)),
-    ],
-    onChanged: alSeleccionar,
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.symmetric(vertical: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: colorBorde)),
+    child: DropdownButtonHideUnderline(child: DropdownButton<int?>(
+      isExpanded: true, value: seleccionado, dropdownColor: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      icon: const Icon(Icons.filter_list, color: colorPrincipal),
+      items: [DropdownMenuItem(value: null, child: Text(tr(context, 'todosServicios'))),
+        for (final servicio in servicios.where((s) => s.tieneCentros))
+          DropdownMenuItem(value: servicio.id, child: Text(servicio.nombre, overflow: TextOverflow.ellipsis)),
+      ],
+      onChanged: alSeleccionar,
+    )),
   );
 }

@@ -10,7 +10,7 @@ class ListaCentros extends StatelessWidget {
   final ValueChanged<int> alAbrir;
   const ListaCentros({super.key, required this.centros, required this.alAbrir});
   @override
-  Widget build(BuildContext context) => ListView(children: [
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
     for (final centro in centros) FilaCentro(centro: centro, alPulsar: () => alAbrir(centro.id)),
   ]);
 }
