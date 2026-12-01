@@ -71,6 +71,9 @@ Els ids els genera PostgreSQL; el camp `codi` de cada resposta és el codi d'ori
 }
 ```
 
+Els horaris de la fitxa de servei s'obtenen de les seues prestacions (`horari.prestacio_id`).
+La resposta manté el camp `horaris` al nivell del servei, sense canviar el contracte de Flutter.
+
 ## Codis d'estat
 
 | Codi | Quan | Cos |

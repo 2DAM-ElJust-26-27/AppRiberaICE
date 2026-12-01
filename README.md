@@ -9,9 +9,9 @@ Aquest repositori conté **només la part d'usuari** (consulta): no hi ha part d
 | --- | --- | --- |
 | Base de dades | PostgreSQL 16 | [`bd/`](bd) |
 | API + importador de consola | Java 21 · Javalin 6 · JDBC (Maven) | [`api/`](api) |
-| Client | Flutter (estat amb `StatefulWidget` + `setState`, sense gestors d'estat) | [`app/`](app) |
+| Client | Flutter · Web i Android (estat amb `StatefulWidget` + `setState`, sense gestors d'estat) | [`app/`](app) |
 | Servidor | Docker Compose | [`docker-compose.yml`](docker-compose.yml) |
-| Dades del Sprint 1 | XML · CSV · JSON (originals, sense modificar) | [`dades/sprint-1/`](dades/sprint-1) |
+| Dades del Sprint 1 | XML · CSV · JSON (amb `serveis.json` i `manifest.json` adaptats al nou esquema) | [`dades/sprint-1/`](dades/sprint-1) |
 | Dades complementàries | punts de 16 centres geocodificats amb CartoCiudad (IGN/CNIG) | [`dades/complements/`](dades/complements) |
 
 La planificació i les decisions estan a [`docs/GUIA.md`](docs/GUIA.md). Arquitectura (C4 i UML):
@@ -28,11 +28,13 @@ Executeu les ordres des de l’arrel del repositori. Els ports per defecte 15432
 Els noms dels contenidors, les imatges Java, la xarxa i el volum de dades es generen
 a partir del nom del projecte Docker Compose (per defecte, el nom del directori).
 Per defecte no cal crear cap fitxer de configuració local. Si necessiteu altres ports,
-copieu `.env.example` a `.env` i editeu els valors:
+creeu un fitxer `.env` a l’arrel del repositori amb els ports que vulgueu utilitzar (per exemple, si encara no existeix):
 
 ```bash
-cp .env.example .env
+printf 'PUERTO_BD=15432\nPUERTO_API=8080\n' > .env
 ```
+
+Si ja teniu un `.env`, editeu-lo en lloc de sobreescriure’l.
 
 El fitxer `.env` és local i no s'ha de pujar a GitHub.
 
@@ -82,8 +84,10 @@ Per parar-la conservant les seues dades: `docker compose -p ribera-prova down`.
 No elimineu els contenidors ni els volums del projecte anterior per resoldre conflictes.
 
 PostgreSQL només executa `bd/01-esquema.sql` quan inicialitza un directori de dades buit.
-Els canvis futurs de l'esquema requeriran migracions; reconstruir la imatge no modifica
-automàticament les taules existents.
+Reconstruir la imatge no modifica automàticament les taules existents. Si ja teniu
+una base de dades amb l’esquema anterior (taula `font` o `horari.servei_id`), feu
+una còpia de seguretat i seguiu la [guia de migració](docs/ACTUALIZACION-BD.md)
+abans de reconstruir l’API.
 
 Per parar el servidor conservant les dades: `docker compose down`.
 
@@ -91,7 +95,7 @@ Per parar el servidor conservant les dades: `docker compose down`.
 
 ### 2. App Flutter
 
-Cal tindre Flutter instal·lat i Chrome disponible. El `pubspec.lock` actual indica Flutter >= 3.44.0 i Dart >= 3.13.0 (< 4.0.0).
+Cal tindre Flutter instal·lat i Chrome disponible per a la versió web, o l’SDK d’Android i un emulador per a Android. El `pubspec.lock` actual indica Flutter >= 3.44.0 i Dart >= 3.13.0 (< 4.0.0).
 
 Tres pestanyes (Centres és la primera en obrir l'app):
 
@@ -99,10 +103,13 @@ Tres pestanyes (Centres és la primera en obrir l'app):
   lloc. Cada resposta filtra a l'API. Es poden veure els resultats en qualsevol moment, continuar
   filtrant i tornar arrere sense perdre les respostes.
 - **Centres**: mapa d’OpenStreetMap amb un filtre per servei. Es pot alternar entre el mapa i la
-  llista. Els centres sense coordenades s'obrin des d'un botó del mapa i des de la llista. Si el
+  llista. El mapa incorpora botons `+` i `−` per a acostar i allunyar la vista. Els centres sense coordenades s'obrin des d'un botó del mapa i des de la llista. Si el
   mapa base no carrega, ho avisa i la resta funciona igual.
 - **Entitats**: llista d'entitats amb la seua forma jurídica i municipi, i accés a la fitxa de cada entitat.
 
+La interfície utilitza un tema Material 3 amb una paleta corporativa verda, targetes
+arredonides i estils comuns de navegació, botons i fitxes. S’han renovat la salutació
+de Kevin, els llistats de centres i entitats, el filtre de centres i les seccions de les fitxes.
 
 ```bash
 cd app
@@ -110,7 +117,7 @@ flutter pub get
 flutter run -d chrome
 ```
 
-Per defecte l'app usa l'API a `http://localhost:8080`. Si heu canviat `PUERTO_API`,
+Per defecte l'app usa l'API a `http://localhost:8080` en web i a `http://10.0.2.2:8080` en l’emulador Android. Si heu canviat `PUERTO_API`,
 cal indicar el mateix port amb `--dart-define=API_URL=...`. Per exemple, per a la
 instal·lació independent anterior: `flutter run -d chrome --dart-define=API_URL=http://localhost:8081`.
 Altres exemples (port per defecte):
@@ -120,12 +127,8 @@ flutter run -d chrome --dart-define=API_URL=http://localhost:8080   # navegador
 flutter run -d <id-emulador> --dart-define=API_URL=http://10.0.2.2:8080 # emulador Android
 ```
 
-El repo només inclou la plataforma web. Per afegir Android (o altres) sense tocar `lib/`:
-
-```bash
-cd app
-flutter create . --platforms=android
-```
+El repositori ja inclou les plataformes web (`app/web/`) i Android (`app/android/`),
+per tant no cal executar `flutter create` per a afegir Android.
 
 Per executar en Android cal tindre l’SDK i un emulador configurats. Consulteu l’identificador amb `flutter devices` i substituïu `<id-emulador>` pel valor corresponent. Si Android bloqueja les peticions HTTP locals, cal permetre-les en la configuració de desenvolupament de l’aplicació.
 
@@ -184,7 +187,7 @@ flutter pub get
 flutter test
 ```
 
-- **Java (22 proves):** recomptes de `manifest.json`, els conjunts de `comprovacions.json`
+- **Java:** recomptes de `manifest.json`, els conjunts de `comprovacions.json`
   demanats a l'API (filtres combinats), segona càrrega sense duplicats, correcció que no
   s'esborra, codi erroni amb el camí i rollback, i errors 400/404/500 en JSON.
 - **Flutter:** JSON → entitats (`conversores_test.dart`) i el repositori amb un client HTTP fals
@@ -194,3 +197,52 @@ flutter test
 
 Consulta [la guía de modularidad y verificación manual](docs/FLUTTER-MODULAR.md) para conocer
 las responsabilidades de cada capa y ejecutar la interfaz en valenciano o castellano.
+
+## Actualización del esquema (horarios y fuentes)
+
+La base de dades incorpora els canvis següents:
+
+- Els horaris de servei passen a dependre de la prestació concreta: `horari.prestacio_id`
+  referencia `prestacio(id)` en lloc de `servei(id)`. Es mantenen els horaris de centres
+  i entitats. L’API continua retornant els horaris en la fitxa del servei, sense canviar
+  el contracte JSON utilitzat per Flutter.
+- S’elimina la taula `font` i les seues 11 columnes de referència. Es conserven les fonts
+  documentals en `dades/` i les taules `font_importacio` i `identitat_importacio`.
+- S’adapten les cinc associacions d’horaris de servei i s’incorporen dues prestacions
+  per a SASEM (`SER04–ENT01`) i Punt de Trobada Familiar (`SER05–ENT02`). La segona
+  associació és institucional i no confirma el prestador directe.
+
+Consulta [la guia d’actualització](docs/ACTUALIZACION-BD.md) i el script
+[`bd/migraciones/02-horarios-prestaciones.sql`](bd/migraciones/02-horarios-prestaciones.sql)
+per a instal·lacions existents. Les instal·lacions noves utilitzen directament
+[`bd/01-esquema.sql`](bd/01-esquema.sql) i no necessiten la migració manual.
+
+#### Comprovacions de la instal·lació
+
+Amb les dades inicials, els recomptes esperats són:
+
+| Taules | Entitats | Centres | Serveis | Prestacions | Horaris |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 16 | 19 | 21 | 29 | 21 | 19 |
+
+Per a comprovar els recomptes i repetir la importació (des de l’arrel del repositori):
+
+```bash
+docker compose exec -T bd psql -U ribera -d ribera -c "SELECT
+    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE') AS taules,
+    (SELECT COUNT(*) FROM entitat) AS entitats,
+    (SELECT COUNT(*) FROM centre) AS centres,
+    (SELECT COUNT(*) FROM servei) AS serveis,
+    (SELECT COUNT(*) FROM prestacio) AS prestacions,
+    (SELECT COUNT(*) FROM horari) AS horaris;"
+docker compose run --rm importador
+```
+
+La segona importació de les mateixes dades no ha de crear registres nous ni alterar
+els recomptes. Si heu usat `-p` per a la instal·lació, mantingueu el mateix nom de
+projecte en totes les ordres.
+
+La instal·lació neta, l’API, Flutter abans del redisseny visual i la reimportació
+s’han comprovat amb Docker. Queda pendent verificar Flutter amb els últims canvis
+visuals integrats. Els diagrames PNG històrics es conserven; el model Mermaid de
+[`docs/MODEL-DADES.md`](docs/MODEL-DADES.md) reflecteix l’esquema actualitzat.

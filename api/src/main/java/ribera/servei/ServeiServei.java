@@ -57,7 +57,8 @@ public class ServeiServei {
         if (servei == null) {
             throw new NoTrobatException("No existeix cap servei amb l'id " + id);
         }
+        // La ficha reúne los horarios de las prestaciones sin cambiar el JSON que recibe Flutter.
         return servei.ambDetall(serveis.collectius(id), fills.contactes(SERVEI, id),
-                fills.horaris(SERVEI, id), serveis.prestacions(id));
+                fills.horarisServei(id), serveis.prestacions(id));
     }
 }

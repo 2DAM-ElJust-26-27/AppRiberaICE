@@ -10,13 +10,6 @@
 
 -- ---------- Procedència i identitat d'importació ----------
 
--- Fonts documentals de procedència (F01, W03…) de fonts.json
-CREATE TABLE font (
-    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    codi        VARCHAR(20)  NOT NULL UNIQUE,
-    referencia  TEXT         NOT NULL
-);
-
 -- Paquets d'importació (p. ex. 'ribera-sprint1')
 CREATE TABLE font_importacio (
     id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -25,7 +18,7 @@ CREATE TABLE font_importacio (
     data_darrera_carrega TIMESTAMPTZ
 );
 
--- font + tipus de registre + codi d'origen -> ID generat
+-- font_importacio + tipus de registre + codi d'origen -> ID generat
 CREATE TABLE identitat_importacio (
     font_importacio_id  BIGINT      NOT NULL REFERENCES font_importacio(id),
     tipus_registre      VARCHAR(20) NOT NULL
@@ -47,7 +40,6 @@ CREATE TABLE municipi (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nom         VARCHAR(120) NOT NULL,
     comarca_id  BIGINT NOT NULL REFERENCES comarca(id),
-    font_id     BIGINT REFERENCES font(id),
     UNIQUE (nom, comarca_id)
 );
 
@@ -80,9 +72,7 @@ CREATE TABLE entitat (
     sector             VARCHAR(40),
     adreca             VARCHAR(250),
     municipi_id        BIGINT REFERENCES municipi(id),
-    codi_postal        VARCHAR(10),          -- text: no identifica municipis
-    font_id            BIGINT REFERENCES font(id),
-    adreca_font_id     BIGINT REFERENCES font(id)
+    codi_postal        VARCHAR(10)          -- text: no identifica municipis
 );
 
 CREATE TABLE centre (
@@ -97,10 +87,7 @@ CREATE TABLE centre (
     latitud          NUMERIC(9,6),
     longitud         NUMERIC(9,6),
     precisio_punt    VARCHAR(30),
-    font_punt_id     BIGINT REFERENCES font(id),
     imatge           TEXT,
-    font_id          BIGINT REFERENCES font(id),
-    adreca_font_id   BIGINT REFERENCES font(id),
     -- un punt és complet o no existeix (mai (0,0) com a "desconegut")
     CONSTRAINT centre_punt_complet CHECK ((latitud IS NULL) = (longitud IS NULL)),
     CONSTRAINT centre_latitud_rang  CHECK (latitud  IS NULL OR latitud  BETWEEN -90  AND 90),
@@ -116,8 +103,7 @@ CREATE TABLE servei (
     via_acces       TEXT,
     cobertura       TEXT,
     imatge          TEXT,
-    observacions    TEXT,
-    font_id         BIGINT REFERENCES font(id)
+    observacions    TEXT
 );
 
 -- Relació múltiple servei <-> col·lectiu
@@ -134,7 +120,6 @@ CREATE TABLE prestacio (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     servei_id   BIGINT NOT NULL REFERENCES servei(id) ON DELETE CASCADE,
     entitat_id  BIGINT NOT NULL REFERENCES entitat(id),
-    font_id     BIGINT REFERENCES font(id),
     UNIQUE (servei_id, entitat_id)
 );
 
@@ -142,7 +127,6 @@ CREATE TABLE prestacio (
 CREATE TABLE prestacio_centre (
     prestacio_id  BIGINT NOT NULL REFERENCES prestacio(id) ON DELETE CASCADE,
     centre_id     BIGINT NOT NULL REFERENCES centre(id),
-    font_id       BIGINT REFERENCES font(id),
     PRIMARY KEY (prestacio_id, centre_id)
 );
 
@@ -155,7 +139,6 @@ CREATE TABLE contacte (
     servei_id   BIGINT REFERENCES servei(id)  ON DELETE CASCADE,
     tipus       VARCHAR(30)  NOT NULL,        -- telèfon, correu, web…
     valor       VARCHAR(250) NOT NULL,
-    font_id     BIGINT REFERENCES font(id),
     ordre       INTEGER NOT NULL DEFAULT 0,
     CONSTRAINT contacte_un_pare CHECK (num_nonnulls(entitat_id, centre_id, servei_id) = 1)
 );
@@ -164,15 +147,14 @@ CREATE TABLE horari (
     id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     entitat_id     BIGINT REFERENCES entitat(id) ON DELETE CASCADE,
     centre_id      BIGINT REFERENCES centre(id)  ON DELETE CASCADE,
-    servei_id      BIGINT REFERENCES servei(id)  ON DELETE CASCADE,
+    prestacio_id   BIGINT REFERENCES prestacio(id) ON DELETE CASCADE,
     tipus          VARCHAR(40),
     descripcio     TEXT,                         -- text documental («amb cita»…)
     zona_horaria   VARCHAR(40) NOT NULL DEFAULT 'Europe/Madrid',
     vigent_des_de  DATE,
     vigent_fins_a  DATE,
-    font_id        BIGINT REFERENCES font(id),
     ordre          INTEGER NOT NULL DEFAULT 0,
-    CONSTRAINT horari_un_pare CHECK (num_nonnulls(entitat_id, centre_id, servei_id) = 1),
+    CONSTRAINT horari_un_pare CHECK (num_nonnulls(entitat_id, centre_id, prestacio_id) = 1),
     CONSTRAINT horari_vigencia CHECK (vigent_fins_a IS NULL OR vigent_des_de IS NULL OR vigent_fins_a >= vigent_des_de)
 );
 
@@ -200,7 +182,7 @@ CREATE INDEX idx_contacte_centre    ON contacte(centre_id);
 CREATE INDEX idx_contacte_servei    ON contacte(servei_id);
 CREATE INDEX idx_horari_entitat     ON horari(entitat_id);
 CREATE INDEX idx_horari_centre      ON horari(centre_id);
-CREATE INDEX idx_horari_servei      ON horari(servei_id);
+CREATE INDEX idx_horari_prestacio   ON horari(prestacio_id);
 
 -- ---------- Cerca sense accents ni majúscules ----------
 -- (sense extensions: no cal ser superusuari)

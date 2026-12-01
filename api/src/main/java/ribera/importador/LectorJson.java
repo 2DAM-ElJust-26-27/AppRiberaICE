@@ -50,13 +50,19 @@ public class LectorJson {
             for (JsonNode col : llista(n, "collectius")) {
                 collectius.add(Referencia.perCodi(col.asText()));
             }
+            // Los horarios de un servicio deben pertenecer a una prestación concreta.
+            if (!horaris(n).isEmpty()) {
+                throw new ErrorImportacio(fitxer.getFileName().toString(), text(n, "codi") + ".horaris",
+                        "els horaris han d'estar dins de prestacions");
+            }
             List<Prestacio> prestacions = new ArrayList<>();
             for (JsonNode p : llista(n, "prestacions")) {
                 List<Referencia> centres = new ArrayList<>();
                 for (JsonNode pc : llista(p, "centres")) {
                     centres.add(Referencia.perCodi(text(pc, "centre_codi")));
                 }
-                prestacions.add(new Prestacio(Referencia.perCodi(text(p, "entitat_codi")), centres));
+                // Leemos los horarios de la prestación junto con sus referencias.
+                prestacions.add(new Prestacio(Referencia.perCodi(text(p, "entitat_codi")), centres, horaris(p)));
             }
             resultat.add(new Servei(
                     null,
@@ -68,7 +74,7 @@ public class LectorJson {
                     text(n, "cobertura"),
                     text(n, "observacions"),
                     collectius, null, null,
-                    contactes(n), horaris(n), prestacions));
+                    contactes(n), null, prestacions));
         }
         return resultat;
     }

@@ -31,7 +31,7 @@ class ImportadorTest {
         assertEquals(19, compta(bd, "entitat"));
         assertEquals(21, compta(bd, "centre"));
         assertEquals(29, compta(bd, "servei"));
-        assertEquals(19, compta(bd, "prestacio"));
+        assertEquals(21, compta(bd, "prestacio"));
         assertEquals(11, compta(bd, "prestacio_centre"));
         assertEquals(9, compta(bd, "contacte"));
         assertEquals(19, compta(bd, "horari"));
@@ -51,11 +51,26 @@ class ImportadorTest {
         assertEquals(19, compta(bd, "entitat"));
         assertEquals(21, compta(bd, "centre"));
         assertEquals(29, compta(bd, "servei"));
-        assertEquals(19, compta(bd, "prestacio"));
+        assertEquals(21, compta(bd, "prestacio"));
         assertEquals(11, compta(bd, "prestacio_centre"));
         assertEquals(9, compta(bd, "contacte"));
         assertEquals(19, compta(bd, "horari"));
         assertEquals(1, compta(bd, "font_importacio"));
+    }
+
+    @Test
+    void horariosDePrestacionesConservanServicioYEntidad() throws Exception {
+        assertEquals(List.of("SER04:ENT01:DIARI", "SER05:ENT02:PUNTUAL PROGRAMADA",
+                        "SER13:ENT13:PUNTUAL PROGRAMADA", "SER14:ENT01:VESPRADES/VACANCES",
+                        "SER30:ENT01:PUNTUAL PROGRAMADA"),
+                ProvesBd.textos(bd, """
+                        SELECT codi_origen('servei', p.servei_id) || ':' ||
+                               codi_origen('entitat', p.entitat_id) || ':' || h.descripcio
+                          FROM horari h JOIN prestacio p ON p.id = h.prestacio_id
+                         ORDER BY 1"""));
+        assertEquals(0L, (long) bd.una("""
+                SELECT count(*) FROM information_schema.tables
+                 WHERE table_schema = 'public' AND table_name = 'font'""", rs -> rs.getLong(1)));
     }
 
     @Test

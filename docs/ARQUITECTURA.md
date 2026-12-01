@@ -151,6 +151,7 @@ classDiagram
     class FillsRepositori {
         +contactes(Pare p, long id) List~Contacte~
         +horaris(Pare p, long id) List~Horari~
+        +horarisServei(long id) List~Horari~
     }
     class BaseDades {
         +connecta() Connection
@@ -184,6 +185,7 @@ classDiagram
         <<record>>
         Referencia entitat
         List~Referencia~ centres
+        List~Horari~ horaris
     }
     class Referencia {
         <<record>>

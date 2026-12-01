@@ -13,7 +13,6 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [],
     "prestacions": []
   },
   {
@@ -31,7 +30,6 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT03",
@@ -54,7 +52,6 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [],
     "prestacions": []
   },
   {
@@ -71,18 +68,24 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [
+    "prestacions": [
       {
-        "tipus": null,
-        "descripcio": "DIARI",
-        "zona_horaria": "Europe/Madrid",
-        "vigent_des_de": null,
-        "vigent_fins_a": null,
-        "franges": [],
-        "font_codi": "F01"
+        "entitat_codi": "ENT01",
+        "font_codi": null,
+        "centres": [],
+        "horaris": [
+          {
+            "tipus": null,
+            "descripcio": "DIARI",
+            "zona_horaria": "Europe/Madrid",
+            "vigent_des_de": null,
+            "vigent_fins_a": null,
+            "franges": [],
+            "font_codi": "F01"
+          }
+        ]
       }
-    ],
-    "prestacions": []
+    ]
   },
   {
     "codi": "SER05",
@@ -98,18 +101,24 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [
+    "prestacions": [
       {
-        "tipus": null,
-        "descripcio": "PUNTUAL PROGRAMADA",
-        "zona_horaria": "Europe/Madrid",
-        "vigent_des_de": null,
-        "vigent_fins_a": null,
-        "franges": [],
-        "font_codi": "F01"
+        "entitat_codi": "ENT02",
+        "font_codi": null,
+        "centres": [],
+        "horaris": [
+          {
+            "tipus": null,
+            "descripcio": "PUNTUAL PROGRAMADA",
+            "zona_horaria": "Europe/Madrid",
+            "vigent_des_de": null,
+            "vigent_fins_a": null,
+            "franges": [],
+            "font_codi": "F01"
+          }
+        ]
       }
-    ],
-    "prestacions": []
+    ]
   },
   {
     "codi": "SER06",
@@ -125,7 +134,6 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT04",
@@ -148,7 +156,6 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT06",
@@ -171,7 +178,6 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT08",
@@ -194,7 +200,6 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT11",
@@ -217,7 +222,6 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [],
     "prestacions": []
   },
   {
@@ -234,7 +238,6 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT02",
@@ -263,22 +266,22 @@
     "observacions": null,
     "font_codi": "W09",
     "contactes": [],
-    "horaris": [
-      {
-        "tipus": null,
-        "descripcio": "PUNTUAL PROGRAMADA",
-        "zona_horaria": "Europe/Madrid",
-        "vigent_des_de": null,
-        "vigent_fins_a": null,
-        "franges": [],
-        "font_codi": "F01"
-      }
-    ],
     "prestacions": [
       {
         "entitat_codi": "ENT13",
         "font_codi": "W09",
-        "centres": []
+        "centres": [],
+        "horaris": [
+          {
+            "tipus": null,
+            "descripcio": "PUNTUAL PROGRAMADA",
+            "zona_horaria": "Europe/Madrid",
+            "vigent_des_de": null,
+            "vigent_fins_a": null,
+            "franges": [],
+            "font_codi": "F01"
+          }
+        ]
       }
     ]
   },
@@ -296,22 +299,22 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [
-      {
-        "tipus": null,
-        "descripcio": "VESPRADES/VACANCES",
-        "zona_horaria": "Europe/Madrid",
-        "vigent_des_de": null,
-        "vigent_fins_a": null,
-        "franges": [],
-        "font_codi": "F01"
-      }
-    ],
     "prestacions": [
       {
         "entitat_codi": "ENT01",
         "font_codi": "F01",
-        "centres": []
+        "centres": [],
+        "horaris": [
+          {
+            "tipus": null,
+            "descripcio": "VESPRADES/VACANCES",
+            "zona_horaria": "Europe/Madrid",
+            "vigent_des_de": null,
+            "vigent_fins_a": null,
+            "franges": [],
+            "font_codi": "F01"
+          }
+        ]
       }
     ]
   },
@@ -329,7 +332,6 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [],
     "prestacions": []
   },
   {
@@ -347,7 +349,6 @@
     "observacions": null,
     "font_codi": "W01",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT13",
@@ -376,7 +377,6 @@
     "observacions": null,
     "font_codi": "W01",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT13",
@@ -404,7 +404,6 @@
     "observacions": null,
     "font_codi": "W01",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT13",
@@ -432,7 +431,6 @@
     "observacions": null,
     "font_codi": "W01",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT13",
@@ -469,7 +467,6 @@
     "observacions": null,
     "font_codi": "W02",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT13",
@@ -498,7 +495,6 @@
     "observacions": null,
     "font_codi": "W06",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT14",
@@ -530,7 +526,6 @@
     "observacions": null,
     "font_codi": "W07",
     "contactes": [],
-    "horaris": [],
     "prestacions": []
   },
   {
@@ -547,7 +542,6 @@
     "observacions": null,
     "font_codi": "W08",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT15",
@@ -575,7 +569,6 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT16",
@@ -598,7 +591,6 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [],
     "prestacions": []
   },
   {
@@ -615,7 +607,6 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [],
     "prestacions": []
   },
   {
@@ -632,7 +623,6 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [],
     "prestacions": []
   },
   {
@@ -649,22 +639,22 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [
-      {
-        "tipus": null,
-        "descripcio": "PUNTUAL PROGRAMADA",
-        "zona_horaria": "Europe/Madrid",
-        "vigent_des_de": null,
-        "vigent_fins_a": null,
-        "franges": [],
-        "font_codi": "F01"
-      }
-    ],
     "prestacions": [
       {
         "entitat_codi": "ENT01",
         "font_codi": "F01",
-        "centres": []
+        "centres": [],
+        "horaris": [
+          {
+            "tipus": null,
+            "descripcio": "PUNTUAL PROGRAMADA",
+            "zona_horaria": "Europe/Madrid",
+            "vigent_des_de": null,
+            "vigent_fins_a": null,
+            "franges": [],
+            "font_codi": "F01"
+          }
+        ]
       }
     ]
   },
@@ -683,7 +673,6 @@
     "observacions": null,
     "font_codi": "F01",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT19",
@@ -707,7 +696,6 @@
     "observacions": null,
     "font_codi": "F02",
     "contactes": [],
-    "horaris": [],
     "prestacions": [
       {
         "entitat_codi": "ENT05",

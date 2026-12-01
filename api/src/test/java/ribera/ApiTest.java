@@ -105,6 +105,18 @@ class ApiTest {
         assertTrue(centre.get("municipi").has("nom"));
     }
 
+    @Test
+    void fichaServicioConHorariosDePrestaciones() throws Exception {
+        for (String codi : List.of("SER04", "SER05", "SER13", "SER14", "SER30")) {
+            JsonNode servei = json("/api/serveis/" + ProvesBd.idDe(bd, "servei", codi));
+            assertEquals(1, servei.get("horaris").size(), codi);
+            assertTrue(servei.get("prestacions").size() > 0, codi);
+            assertFalse(servei.get("prestacions").get(0).has("horaris"), codi);
+        }
+        JsonNode sasem = json("/api/serveis/" + ProvesBd.idDe(bd, "servei", "SER04"));
+        assertEquals("DIARI", sasem.get("horaris").get(0).get("descripcio").asText());
+    }
+
     // ---------- contracte d'errors
 
     @Test

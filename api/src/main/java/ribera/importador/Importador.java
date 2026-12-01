@@ -35,7 +35,7 @@ import java.util.Map;
 public class Importador {
 
     private static final String PAQUET = "ribera-sprint1";
-    private static final int VERSIO = 2;
+    private static final int VERSIO = 3;
 
     private final Connection connexio;
     private final ImportacioRepositori repo;
@@ -206,7 +206,8 @@ public class Importador {
                 Long collectiuId = resol(catalegs, s.collectius().get(j), "serveis.json", cami + ".collectius[" + j + "]");
                 repo.serveiCollectiu(id, collectiuId);
             }
-            desaFills(Pare.SERVEI, id, s.contactes(), s.horaris());
+            // Los contactos siguen dependiendo del servicio; los horarios, de la prestación.
+            desaContactes(Pare.SERVEI, id, s.contactes());
 
             // Prestació: quina entitat fa el servei i en quins centres
             for (int j = 0; j < s.prestacions().size(); j++) {
@@ -215,9 +216,15 @@ public class Importador {
                 Long entitatId = resol(entitats, p.entitat(), "serveis.json", camiP + ".entitat_codi");
                 if (entitatId == null) {
                     // Un servei pot no tindre prestador conegut, però no inventem una prestació sense entitat
+                    if (!p.horaris().isEmpty()) {
+                        throw new ErrorImportacio("serveis.json", camiP + ".horaris",
+                                "una prestació amb horaris necessita una entitat");
+                    }
                     continue;
                 }
                 long prestacioId = repo.prestacio(id, entitatId);
+                // Guardamos los horarios usando el ID real de la prestación recuperada.
+                desaHoraris(Pare.PRESTACIO, prestacioId, p.horaris());
                 for (int k = 0; k < p.centres().size(); k++) {
                     Long centreId = resol(centres, p.centres().get(k), "serveis.json",
                             camiP + ".centres[" + k + "].centre_codi");
@@ -239,9 +246,19 @@ public class Importador {
     }
 
     private void desaFills(Pare pare, long id, List<Contacte> contactes, List<Horari> horaris) throws Exception {
+        desaContactes(pare, id, contactes);
+        desaHoraris(pare, id, horaris);
+    }
+
+    /** Delega la inserción de contactos en el repositorio. */
+    private void desaContactes(Pare pare, long id, List<Contacte> contactes) throws Exception {
         for (int i = 0; i < contactes.size(); i++) {
             repo.contacte(pare, id, contactes.get(i), i);
         }
+    }
+
+    /** Delega la inserción de horarios en el repositorio usando su padre real. */
+    private void desaHoraris(Pare pare, long id, List<Horari> horaris) throws Exception {
         for (int i = 0; i < horaris.size(); i++) {
             repo.horari(pare, id, horaris.get(i), i);
         }

@@ -1,4 +1,4 @@
-# Dades inicials · Sprint 1 · Versió 2
+# Dades inicials · Sprint 1 · Versió 3
 
 Combinem XML, CSV i JSON per poblar el nostre disseny PostgreSQL. Les dades són un conjunt inicial docent procedent del recull i de fonts identificades, no un cens exhaustiu ni un servei d’informació social validat. No inclouen notes internes, qüestionaris, credencials ni exportacions de la demo. No publiquem aquest prototip com a directori oficial.
 
@@ -8,14 +8,14 @@ Combinem XML, CSV i JSON per poblar el nostre disseny PostgreSQL. Les dades són
 | `catalegs.csv` | Valors de `forma_juridica`, `tipus_centre` i `collectiu`, diferenciats per la columna `tipus`. |
 | `entitats.xml` | Organitzacions amb atribut `codi`, una adreça opcional, forma jurídica i sector coneguts; `<contactes>` i `<horaris>` incrustats dins de cada entitat. |
 | `centres.json` | Centres amb una adreça única, `contactes` i `horaris` propis. `titular_codi` i `gestor_codi` referencien entitats; `municipi_codi`, el territori. Les referències desconegudes són nul·les. |
-| `serveis.json` | Serveis amb `collectius`, `contactes`, `horaris` i `prestacions`. Cada prestació referencia una entitat amb `entitat_codi` i conté una llista `centres`, amb `centre_codi` i `font_codi`. No dupliquem els documents dels centres. |
+| `serveis.json` | Serveis amb `collectius`, `contactes` i `prestacions`. Els `horaris` van dins de cada prestació. Cada prestació referencia una entitat amb `entitat_codi` i conté una llista `centres`, amb `centre_codi` i `font_codi`. No dupliquem els documents dels centres. |
 | `fonts.json`, `manifest.json`, `comprovacions.json` | Procedència, recomptes i sumes SHA-256; conjunts esperats de consultes sobre aquesta versió. |
 
 ## Codis i valors
 
 Els codis `ENT…`, `CEN…`, `SER…`, `MUN…` i els dels catàlegs són **codis d’origen**, no ID de PostgreSQL ni codis oficials INE. Els conservem perquè els documents es referencien. No assignem codis propis als contactes, horaris, franges ni prestacions incrustats: PostgreSQL generarà els ID. La prestació s’identifica en la importació per la parella servei contenidor–entitat referenciada. Les noves fitxes podran existir sense codi d’origen.
 
-La font estable d’importació és `ribera-sprint1` i el manifest indica la versió 2. Resolem font + tipus de registre + codi a l’ID generat, sense retallar prefixos ni relacionar pel nom. Si ja havíem importat l’antic paquet amb l’etiqueta `ribera-sprint1-v1`, reconciliem aquella correspondència o reiniciem la base de prova: no tractem la reorganització com si foren entitats noves. Distingim aquesta identitat d’importació dels codis de procedència `F…`/`W…` de `fonts.json`.
+La font estable d’importació és `ribera-sprint1` i el manifest indica la versió 3. Resolem font + tipus de registre + codi a l’ID generat, sense retallar prefixos ni relacionar pel nom. Si ja havíem importat l’antic paquet amb l’etiqueta `ribera-sprint1-v1`, reconciliem aquella correspondència o reiniciem la base de prova: no tractem la reorganització com si foren entitats noves. Distingim aquesta identitat d’importació dels codis de procedència `F…`/`W…` de `fonts.json`.
 
 Tots els fitxers són UTF-8. En CSV utilitzem coma, primera fila de capçalera i cometes dobles amb l’escapat habitual; el valor reservat `\N` representa nul i no és el text que guardarem. Una cel·la buida és una cadena buida. Llegim amb un parser CSV, sense `split(",")`. En JSON usem `null`; en XML un element opcional absent equival a nul. Els codis postals són text i no identifiquen municipis; no proporcionem ara un carrerer ni un catàleg complet de CP.
 
@@ -59,3 +59,10 @@ El punt de CEN05 és el publicat pel mapa de la fitxa GVA, amb `precisio_punt=pu
 `comprovacions.json` compara conjunts de codis d’origen, no ID finals ni ordre de resultats. Filtrar «prestat a Cullera» recorre prestació–centre–municipi, sense confondre ubicació amb cobertura. Un conjunt esperat buit només descriu aquestes dades, no l’absència real de recursos a la comarca. No inventem registres per canviar el resultat.
 
 Conservem la procedència indicada en `fonts.json`. Els municipis provenen de la Mancomunitat de la Ribera Alta i del portal oficial de Turisme de la Comunitat Valenciana. Els canals d’AFASU i SASM i la fitxa del CEAM provenen de les webs de les organitzacions. El paquet no inclou fotografies ni descàrregues de mapes; si usem cartografia externa, mantenim-ne l’atribució i respectem les seues condicions.
+
+## Canvis de la versió 3
+
+Els cinc horaris de servei passen a la prestació corresponent. S'han incorporat les
+associacions docents acordades SER04–ENT01 i SER05–ENT02 (aquesta última és institucional,
+no acredita el prestador directe). Les fonts originals es conserven, però no s'afegeix
+cap codi de font no acreditat a les noves prestacions. Hi ha 21 prestacions i 19 horaris.

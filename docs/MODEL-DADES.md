@@ -42,7 +42,7 @@ erDiagram
     SERVEI |o--o{ CONTACTE : "té"
     ENTITAT |o--o{ HORARI : "té"
     CENTRE |o--o{ HORARI : "té"
-    SERVEI |o--o{ HORARI : "té"
+    PRESTACIO |o--o{ HORARI : "té"
     HORARI ||--o{ FRANJA : "es divideix"
     FONT_IMPORTACIO ||--o{ IDENTITAT_IMPORTACIO : "registra"
 
@@ -88,6 +88,13 @@ erDiagram
         bigint centre_id FK
         bigint servei_id FK
     }
+    HORARI {
+        bigint id PK
+        bigint entitat_id FK "només un dels tres pares"
+        bigint centre_id FK
+        bigint prestacio_id FK
+        text descripcio
+    }
     IDENTITAT_IMPORTACIO {
         bigint font_importacio_id PK, FK
         varchar tipus_registre PK
@@ -105,5 +112,8 @@ Símbols: `||` exactament un · `|o` zero o un · `o{` zero o molts.
   càrrega i actualitzar el mateix registre.
 - **Claus compostes** a `prestacio_centre`, `servei_collectiu` i `identitat_importacio`: la
   mateixa parella no es pot repetir.
-- **Contacte i horari** pengen d'un sol pare (`CHECK num_nonnulls(...) = 1`).
+- **Contacte i horari** pengen d'un sol pare (`CHECK num_nonnulls(...) = 1`). Els contactes
+  pertanyen a entitats, centres o serveis; els horaris a entitats, centres o prestacions.
+- La procedència documental es conserva a `dades/`, no en una taula `font`.
+  `font_importacio` i `identitat_importacio` continuen actives.
 - **Punt complet o cap**: latitud i longitud són les dues null o les dues amb valor, i mai (0,0).

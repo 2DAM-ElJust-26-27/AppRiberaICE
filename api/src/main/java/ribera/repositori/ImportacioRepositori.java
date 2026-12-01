@@ -191,6 +191,7 @@ public class ImportacioRepositori {
 
     /** Afig el contacte si el pare encara no en té un d'igual (mateix tipus i valor). */
     public void contacte(Pare pare, long id, Contacte ct, int ordre) throws SQLException {
+        if (pare == Pare.PRESTACIO) throw new IllegalArgumentException("Contacte sense pare vàlid");
         String col = pare.columna();
         executa("INSERT INTO contacte (" + col + ", tipus, valor, ordre) SELECT ?::bigint, ?, ?, ?::int "
                 + "WHERE NOT EXISTS (SELECT 1 FROM contacte WHERE " + col + " = ? AND tipus = ? AND valor = ?)",
@@ -199,6 +200,7 @@ public class ImportacioRepositori {
 
     /** Afig l'horari si el pare encara no en té un d'igual. */
     public void horari(Pare pare, long id, Horari h, int ordre) throws SQLException {
+        if (pare == Pare.SERVEI) throw new IllegalArgumentException("Horari sense pare vàlid");
         String col = pare.columna();
         executa("INSERT INTO horari (" + col + ", tipus, descripcio, ordre) SELECT ?::bigint, ?, ?, ?::int "
                 + "WHERE NOT EXISTS (SELECT 1 FROM horari WHERE " + col + " = ? "
