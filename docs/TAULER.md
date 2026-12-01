@@ -17,11 +17,11 @@ Ompliu la columna **Responsable** amb qui ho ha fet i enllaceu l'issue o el comm
 | 7 | API: filtres combinats al servidor | API | Fet | | `ApiTest` (comprovacions.json) |
 | 8 | API: errors 400, 404 i 500 en JSON | API | Fet | | `GestorErrors` · `CONTRACTE.md` |
 | 9 | Docker Compose: bd, importador i api | Servidor | Fet | | `docker-compose.yml` |
-| 10 | App: ServeiHttp i Repositori injectats | App | Fet | | `app/lib/dades/` · `repositori_test.dart` |
-| 11 | App: pestanya Centres (mapa, llista, filtre per servei) | App | Fet | | `pantalles/centres.dart` |
-| 12 | App: mapa sense cartografia i centres sense punt | App | Fet | | `pantalles/centres.dart` |
-| 13 | App: assistent Kevin (filtres a l'API, continuar i enrere) | App | Fet | | `pantalles/assistent.dart` |
-| 14 | App: fitxes de centre, servei i entitat | App | Fet | | `pantalles/fitxa_*.dart` |
+| 10 | App: ServeiHttp i Repositori injectats | App | Fet | | `app/lib/data/` · `repositorios_test.dart` |
+| 11 | App: pestanya Centres (mapa, llista, filtre per servei) | App | Fet | | `ui/screens/pantalla_centros.dart` |
+| 12 | App: mapa sense cartografia i centres sense punt | App | Fet | | `ui/screens/pantalla_centros.dart` |
+| 13 | App: assistent Kevin (filtres a l'API, continuar i enrere) | App | Fet | | `ui/screens/pantalla_asistente.dart` |
+| 14 | App: fitxes de centre, servei i entitat | App | Fet | | `ui/screens/ficha_*.dart` |
 | 15 | App: navegació adaptable (barra inferior / rail) | App | Fet | | `main.dart` |
 | 16 | Proves Java i Flutter | Qualitat | Fet | | `mvn test` · `flutter test` |
 | 17 | Documentació: GUIA, C4, UML, contracte | Docs | Fet | | `docs/` |

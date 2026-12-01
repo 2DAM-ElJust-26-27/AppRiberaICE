@@ -87,4 +87,4 @@ camp `error`; si no pot connectar, el missatge és «No s'ha pogut connectar amb
 `ambDades` mostra aquest missatge a la pantalla. Una llista buida es mostra com a resultat
 («Cap servei complix totes les respostes»), no com a error.
 
-Ho comproven `ApiTest` (Java) i `repositori_test.dart` (Flutter).
+Ho comproven `ApiTest` (Java) i `repositorios_test.dart` (Flutter).

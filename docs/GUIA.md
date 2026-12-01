@@ -26,12 +26,11 @@ AppRibera/
 │   ├── model/                → entitats (records): Centre, Servei, Entitat, Referencia...
 │   └── importador/           → main de l'importador, lectors CSV/XML/JSON
 ├── app/lib/
-│   ├── main.dart             → crea el repositori i les pestanyes
-│   ├── models.dart           → entitats amb fromJson
-│   ├── dades/servei_http.dart→ peticions HTTP i ErrorApi
-│   ├── dades/repositori.dart → JSON → entitats; única porta de les pantalles
-│   ├── widgets.dart          → peces comunes (ambDades, Seccio, contactes)
-│   └── pantalles/            → centres, assistent (Kevin), entitats i les tres fitxes
+│   ├── main.dart             → composición de dependencias y arranque
+│   ├── config/               → URL e idioma inicial
+│   ├── domain/               → entidades, contratos, errores y lógica del asistente
+│   ├── data/                 → HTTP, conversores JSON e implementaciones REST
+│   └── ui/                   → pantallas, widgets, navegación, tema e idiomas
 └── docs/                     → aquesta guia, diagrames i contracte
 ```
 
@@ -100,8 +99,8 @@ Les dependències es passen per constructor a `Aplicacio.crea(bd)`.
 ## Recorregut d'una consulta: salut mental greu a Cullera
 
 1. **App** — Kevin: l'usuari tria «Persones amb problemes de salut mental greu» i «Cullera».
-   `_demana()` crida `repositori.serveis(collectiu: 5, municipi: 12)` (ids d'exemple).
-2. **Repositori (Dart)** → `ServeiHttp.get('/api/serveis', parametres: {...})` →
+   `_solicitar()` crida `repositorio.obtenerServicios(colectivo: 5, municipio: 12)` (ids d'exemple).
+2. **Repositori (Dart)** → `ServicioHttp.get('/api/serveis', parametros: {...})` →
    `GET /api/serveis?collectiu=5&municipi=12`.
 3. **ServeiControlador** llig els paràmetres i crea un `Filtre`.
 4. **ServeiServei** valida el filtre i crida `ServeiRepositori.tots(filtre)`.
@@ -112,9 +111,9 @@ Les dependències es passen per constructor a `Aplicacio.crea(bd)`.
 
 ## App
 
-- **Injecció**: `main()` crea `Repositori(ServeiHttp(urlApi))` i el passa per constructor a
-  cada pantalla i fitxa. Les pantalles no fan peticions HTTP directament.
-- **Estat**: només `StatefulWidget`, `setState` i `FutureBuilder` (helper `ambDades`).
+- **Injecció**: `main()` crea `ServicioHttp` i tres repositoris REST, injectats per constructor.
+  Les pantalles depenen dels contractes de `domain/repositories/`. Les pantalles no fan peticions HTTP directament.
+- **Estat**: només `StatefulWidget`, `setState` i `FutureBuilder` (helper `cargaDatos`).
 - **Kevin**: cada resposta és un filtre de l'API. Es pot veure el resultat en qualsevol
   moment, continuar filtrant encara que en queden pocs i tornar arrere: les respostes es
   conserven i es mostren marcades.
@@ -129,8 +128,8 @@ Les dependències es passen per constructor a `Aplicacio.crea(bd)`.
 | `LectorCsvTest` | comes dins de cometes, `\N` = null, files mal formades |
 | `ImportadorTest` | recomptes del manifest, 17 punts, segona càrrega sense duplicats, correcció no esborrada, codi erroni amb camí i rollback |
 | `ApiTest` | conjunts de `comprovacions.json` per l'API, llista buida = 200, 400, 404 i 500 en JSON |
-| `models_test.dart` | JSON → entitats, camps absents |
-| `repositori_test.dart` | el repositori amb un client HTTP fals: paràmetres enviats, llista buida, 404 → ErrorApi |
+| `conversores_test.dart` | JSON → entitats, camps absents |
+| `repositorios_test.dart` | el repositori amb un client HTTP fals: paràmetres enviats, llista buida, 404 → ErrorApi |
 
 Ordres al [README](../README.md#proves).
 

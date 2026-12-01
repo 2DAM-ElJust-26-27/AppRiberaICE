@@ -2,7 +2,7 @@
 
 Model C4 en tres nivells (context, contenidors i components) i diagrames UML de classes.
 Els diagrames són Mermaid: GitHub els dibuixa directament. Les imatges PNG de
-[`diagrames/`](diagrames) són les mateixes, per a la memòria.
+[`diagrames/`](diagrames) són les originals, per a la memòria. Els PNG de components i UML de Flutter corresponen a la versió anterior; els Mermaid d’aquest document descriuen la nova arquitectura.
 
 ## C4 · Nivell 1: context
 
@@ -96,18 +96,23 @@ la base de dades.
 
 ```mermaid
 flowchart TB
-    subgraph app ["App Flutter (lib/)"]
-        main["<b>main.dart</b><br/><i>crea ServeiHttp i Repositori una vegada<br/>i els passa per constructor</i>"]
-        pan["<b>pantalles/</b><br/>centres · assistent (Kevin) · entitats · fitxes<br/><i>setState + FutureBuilder</i>"]
-        rep["<b>dades/repositori.dart</b><br/><i>JSON → Centre, Servei, Entitat</i>"]
-        http["<b>dades/servei_http.dart</b><br/><i>GET, paràmetres i ErrorApi</i>"]
-        mod["<b>models.dart</b>"]
-    end
-    api["API"]
-
-    main -. "injecta" .-> pan
-    pan --> rep --> http -- "HTTP" --> api
-    rep -. "crea" .-> mod
+    main["main.dart · inyección"]
+    nav["ui/navigation · montaje de pantallas"]
+    pan["ui/screens · setState y FutureBuilder"]
+    widgets["ui/widgets · representación"]
+    contratos["domain/repositories · interfaces"]
+    rep["data/repositories · implementaciones REST"]
+    http["data/services · ServicioHttp"]
+    conv["data/mappers · conversores JSON"]
+    mod["domain/entities · entidades"]
+    api["API REST"]
+    main --> nav --> pan --> widgets
+    main --> rep
+    pan --> contratos
+    rep -. implementa .-> contratos
+    rep --> http --> api
+    rep --> conv --> mod
+    widgets --> mod
 ```
 
 ## UML · classes de l'API
@@ -257,44 +262,36 @@ classDiagram
 
 ```mermaid
 classDiagram
-    direction LR
-    class ServeiHttp {
-        +String urlBase
-        +Client client
-        +get(ruta, parametres) Future
+    class RepositorioCentros {
+        <<interface>>
+        +obtenerCentros()
+        +obtenerCentro(id)
     }
-    class ErrorApi {
-        +int? codi
-        +String missatge
+    class RepositorioServicios {
+        <<interface>>
+        +obtenerServicios()
+        +obtenerServicio(id)
     }
-    class Repositori {
-        -ServeiHttp _http
-        +centres(servei, collectiu, municipi, tipus) Future~List~Centre~~
-        +centre(id) Future~Centre~
-        +serveis(collectiu, municipi, tipus) Future~List~Servei~~
-        +servei(id) Future~Servei~
-        +entitats() Future~List~Entitat~~
-        +entitat(id) Future~Entitat~
+    class RepositorioEntidades {
+        <<interface>>
+        +obtenerEntidades()
+        +obtenerEntidad(id)
     }
-    class PantallaAssistent {
-        -List~Referencia?~ _respostes
-        -int _pas
-        -_demana() Future
-        -_respon(Referencia?)
-        -_enrere()
-    }
-    class PantallaCentres {
-        -bool _mapaBaseFalla
-        -_triaServei(int?)
-    }
-    class Centre
-    class Servei
-    class Entitat
-    Repositori --> ServeiHttp : injectat
-    ServeiHttp ..> ErrorApi : llança
-    PantallaAssistent --> Repositori : injectat
-    PantallaCentres --> Repositori : injectat
-    Repositori ..> Centre : crea
-    Repositori ..> Servei : crea
-    Repositori ..> Entitat : crea
+    RepositorioCentros <|.. RepositorioCentrosApi
+    RepositorioServicios <|.. RepositorioServiciosApi
+    RepositorioEntidades <|.. RepositorioEntidadesApi
+    RepositorioCentrosApi --> ServicioHttp
+    RepositorioServiciosApi --> ServicioHttp
+    RepositorioEntidadesApi --> ServicioHttp
+    RepositorioCentrosApi --> ConversorCentro
+    RepositorioServiciosApi --> ConversorServicio
+    RepositorioEntidadesApi --> ConversorEntidad
+    ConversorCentro ..> Centro
+    ConversorServicio ..> Servicio
+    ConversorEntidad ..> Entidad
+    PantallaCentros --> RepositorioCentros
+    PantallaCentros --> RepositorioServicios
+    PantallaAsistente --> RepositorioServicios
+    PantallaEntidades --> RepositorioEntidades
+    ServicioHttp ..> ErrorApi
 ```

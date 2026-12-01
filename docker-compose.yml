@@ -7,14 +7,13 @@
 services:
   bd:
     image: postgres:16-alpine
-    container_name: ribera-bd
     environment:
       POSTGRES_DB: ribera
       POSTGRES_USER: ribera
       POSTGRES_PASSWORD: ribera
     ports:
       # 15432 a l'ordinador: així no xoca amb un PostgreSQL instal·lat a Windows
-      - "15432:5432"
+      - "${PUERTO_BD:-15432}:5432"
     volumes:
       - ./bd:/docker-entrypoint-initdb.d:ro
       - dades-bd:/var/lib/postgresql/data
@@ -26,8 +25,6 @@ services:
 
   importador:
     build: ./api
-    image: ribera-api
-    container_name: ribera-importador
     depends_on:
       bd:
         condition: service_healthy
@@ -42,8 +39,6 @@ services:
 
   api:
     build: ./api
-    image: ribera-api
-    container_name: ribera-api
     depends_on:
       importador:
         condition: service_completed_successfully
@@ -52,7 +47,7 @@ services:
       BD_USUARI: ribera
       BD_CONTRASENYA: ribera
     ports:
-      - "8080:8080"
+      - "${PUERTO_API:-8080}:8080"
 
 volumes:
   dades-bd:

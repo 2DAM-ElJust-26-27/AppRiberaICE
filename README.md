@@ -23,16 +23,30 @@ contracte de l'API: [`docs/CONTRACTE.md`](docs/CONTRACTE.md).
 ### 1. Servidor (BD + API)
 
 Cal tindre Docker en marxa (Docker Desktop o Docker Engine amb el complement Docker Compose).
-Executeu les ordres des de l’arrel del repositori. Els ports 15432 i 8080 han d’estar lliures.
+Executeu les ordres des de l’arrel del repositori. Els ports per defecte 15432 i 8080 han d’estar lliures.
+
+Els noms dels contenidors, les imatges Java, la xarxa i el volum de dades es generen
+a partir del nom del projecte Docker Compose (per defecte, el nom del directori).
+Per defecte no cal crear cap fitxer de configuració local. Si necessiteu altres ports,
+copieu `.env.example` a `.env` i editeu els valors:
+
+```bash
+cp .env.example .env
+```
+
+El fitxer `.env` és local i no s'ha de pujar a GitHub.
+
+Utilitzeu l'ordre següent també després d'actualitzar el codi Java, en lloc d'arrancar
+contenidors antics amb `docker start`.
 
 ```bash
 docker compose up -d --build
 ```
 
-- `ribera-bd`: PostgreSQL 16 al port **15432** de l'ordinador (BD `ribera`, usuari `ribera`, contrasenya `ribera`).
+- `bd`: PostgreSQL 16 al port **15432** (per defecte) de l'ordinador (BD `ribera`, usuari `ribera`, contrasenya `ribera`).
   Usem 15432 i no 5432 perquè no xoque amb un PostgreSQL instal·lat a Windows.
   La primera vegada executa `bd/01-esquema.sql` i crea les taules.
-- `ribera-importador`: aplicació de consola Java que carrega `dades/` a la base de dades i
+- `importador`: aplicació de consola Java que carrega `dades/` a la base de dades i
   s'acaba. Es pot repetir: la segona vegada actualitza els registres pel seu codi i no duplica
   res. Si un codi no existeix, diu el fitxer i el camí i no guarda res. Per veure què ha fet:
 
@@ -40,9 +54,36 @@ docker compose up -d --build
 docker compose logs importador
 ```
 
-- `ribera-api`: API al port **8080**. Arranca quan l'importador ha acabat.
+- `api`: API al port **8080** (per defecte). Arranca quan l'importador ha acabat.
 
-Comprova que funciona: <http://localhost:8080/api/serveis>
+Comprova que funciona (amb el port per defecte): <http://localhost:8080/api/serveis>
+
+```bash
+docker compose ps -a
+curl -f http://localhost:8080/api/serveis
+```
+
+Si heu canviat `PUERTO_API`, utilitzeu el port configurat també en les peticions i en Flutter.
+
+#### Instal·lació independent per a comprovar una còpia del projecte
+
+Si ja teniu una versió de l'aplicació amb Docker, podeu crear una instal·lació independent
+amb un nom de projecte diferent i ports lliures, sense reutilitzar el volum original:
+
+```bash
+PUERTO_BD=15433 PUERTO_API=8081 docker compose -p ribera-prova up -d --build
+docker compose -p ribera-prova ps -a
+curl -f http://localhost:8081/api/serveis
+```
+
+El nom `ribera-prova` ha de ser nou si voleu comprovar una instal·lació des de zero.
+Utilitzeu el mateix `-p ribera-prova` en les ordres de gestió d'aquesta instal·lació.
+Per parar-la conservant les seues dades: `docker compose -p ribera-prova down`.
+No elimineu els contenidors ni els volums del projecte anterior per resoldre conflictes.
+
+PostgreSQL només executa `bd/01-esquema.sql` quan inicialitza un directori de dades buit.
+Els canvis futurs de l'esquema requeriran migracions; reconstruir la imatge no modifica
+automàticament les taules existents.
 
 Per parar el servidor conservant les dades: `docker compose down`.
 
@@ -69,7 +110,10 @@ flutter pub get
 flutter run -d chrome
 ```
 
-Per defecte l'app usa l'API a `http://localhost:8080`. Per canviar-la:
+Per defecte l'app usa l'API a `http://localhost:8080`. Si heu canviat `PUERTO_API`,
+cal indicar el mateix port amb `--dart-define=API_URL=...`. Per exemple, per a la
+instal·lació independent anterior: `flutter run -d chrome --dart-define=API_URL=http://localhost:8081`.
+Altres exemples (port per defecte):
 
 ```bash
 flutter run -d chrome --dart-define=API_URL=http://localhost:8080   # navegador
@@ -121,7 +165,7 @@ Variables d'entorn: `BD_URL`, `BD_USUARI`, `BD_CONTRASENYA` (per defecte `jdbc:p
 
 ## Proves
 
-Les ordres següents parteixen de l’arrel del repositori. Per a les proves d’integració Java, cal crear prèviament una base de dades separada, `ribera_proves`, amb permisos per a l’usuari configurat. Si s’utilitza el PostgreSQL de Docker, es pot crear així (només la primera vegada):
+Les ordres següents parteixen de l’arrel del repositori. Si heu canviat `PUERTO_BD`, adapteu també el port de `BD_PROVES_URL`. Per a les proves d’integració Java, cal crear prèviament una base de dades separada, `ribera_proves`, amb permisos per a l’usuari configurat. Si s’utilitza el PostgreSQL de Docker, es pot crear així (només la primera vegada):
 
 ```bash
 docker compose exec bd createdb -U ribera ribera_proves
@@ -143,5 +187,10 @@ flutter test
 - **Java (22 proves):** recomptes de `manifest.json`, els conjunts de `comprovacions.json`
   demanats a l'API (filtres combinats), segona càrrega sense duplicats, correcció que no
   s'esborra, codi erroni amb el camí i rollback, i errors 400/404/500 en JSON.
-- **Flutter:** JSON → entitats (`models_test.dart`) i el repositori amb un client HTTP fals
-  (`repositori_test.dart`).
+- **Flutter:** JSON → entitats (`conversores_test.dart`) i el repositori amb un client HTTP fals
+  (`repositorios_test.dart`).
+
+## Reorganización del cliente Flutter
+
+Consulta [la guía de modularidad y verificación manual](docs/FLUTTER-MODULAR.md) para conocer
+las responsabilidades de cada capa y ejecutar la interfaz en valenciano o castellano.
