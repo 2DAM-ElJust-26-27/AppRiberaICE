@@ -121,9 +121,17 @@ Tres pestanyes (Centres és la primera en obrir l'app):
 - **Serveis**: l'assistent guiat «Kevin» pregunta per a qui és l'ajuda, en quin municipi i quin tipus de
   lloc. Cada resposta filtra a l'API. Es poden veure els resultats en qualsevol moment, continuar
   filtrant i tornar arrere sense perdre les respostes.
-- **Centres**: mapa d’OpenStreetMap amb un filtre per servei. Es pot alternar entre el mapa i la
-  llista. El mapa incorpora botons `+` i `−` per a acostar i allunyar la vista. Els centres sense coordenades s'obrin des d'un botó del mapa i des de la llista. Si el
-  mapa base no carrega, ho avisa i la resta funciona igual.
+- **Centres**: mapa d’OpenStreetMap amb els filtres flotant damunt, com en una app de mapes:
+  - una barra en forma de píldora per triar el servei (amb una «x» per llevar el filtre);
+  - una fila de píldores lliscant amb els tipus de centre (centre de dia, residencial...).
+    Servei i tipus es combinen i el filtre el fa l'API.
+
+  En tocar un punt ix una targeta inferior amb el nom, el tipus, l'adreça i el botó «Veure la
+  fitxa»; ocupa tot l'ample al mòbil i respecta la barra de navegació d'Android. Es pot alternar
+  entre el mapa i la llista (en la llista els filtres van a dalt, sense tapar res). El mapa té
+  botons `+` i `−` i el crèdit «© OpenStreetMap» en una píldora que obri la pàgina de crèdits.
+  Els centres sense coordenades s'obrin des d'un botó del mapa i des de la llista. Si el mapa
+  base no carrega, ho avisa i la resta funciona igual.
 - **Entitats**: llista d'entitats amb la seua forma jurídica i municipi, i accés a la fitxa de cada entitat.
 
 La interfície utilitza un tema Material 3 amb una paleta corporativa verda, targetes
@@ -150,6 +158,32 @@ El repositori ja inclou les plataformes web (`app/web/`) i Android (`app/android
 per tant no cal executar `flutter create` per a afegir Android.
 
 Per executar en Android cal tindre l’SDK i un emulador configurats. Consulteu l’identificador amb `flutter devices` i substituïu `<id-emulador>` pel valor corresponent. Si Android bloqueja les peticions HTTP locals, cal permetre-les en la configuració de desenvolupament de l’aplicació.
+
+#### Mòbil físic
+
+En un mòbil de veritat `10.0.2.2` i `localhost` no apunten a l'ordinador: cal la IP de
+l'ordinador a la xarxa local.
+
+1. Activeu les opcions de desenvolupador i la **depuració USB** al mòbil i connecteu-lo per USB.
+2. Mireu la IP de l'ordinador amb `ipconfig` («Dirección IPv4» de la Wi-Fi).
+3. Comproveu des del navegador del mòbil que s'obri `http://<IP>:8080/api/centres`.
+   Mòbil i ordinador han d'estar a la mateixa Wi-Fi. Si no carrega, permeteu el port 8080 al
+   tallafocs de Windows (PowerShell com a administrador):
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "API Ribera 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow
+   ```
+
+   Algunes xarxes (per exemple, la de l'institut) no deixen que els dispositius es comuniquen
+   entre ells: en aquest cas, connecteu l'ordinador a la zona Wi-Fi del mòbil i torneu a mirar la IP.
+4. Arranqueu l'app amb l'identificador que mostra `flutter devices`:
+
+   ```bash
+   flutter run -d <id-del-mòbil> --dart-define=API_URL=http://<IP>:8080
+   ```
+
+Per fer captures de l'app per a la memòria, amb el mòbil connectat:
+`flutter screenshot -d <id-del-mòbil>` (la guarda a la carpeta actual).
 
 ## API (només lectura)
 
