@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:connectant_ribera/domain/entities/centro.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
+import 'package:connectant_ribera/ui/widgets/centros/atribucion_mapa.dart';
 import 'package:connectant_ribera/ui/widgets/centros/aviso_mapa.dart';
 
 class MapaCentros extends StatefulWidget {
@@ -57,7 +58,6 @@ class _MapaCentrosState extends State<MapaCentros> {
                 onTap: () => widget.alSeleccionar(centro),
                 child: Icon(Icons.location_on, size: 40, color: esquema.primary))),
           ]),
-          const SimpleAttributionWidget(source: Text('OpenStreetMap')),
         ]),
       // Abajo, para no quedar tapado por los filtros que flotan arriba.
       if (widget.mapaBaseFalla) Positioned(left: 8, right: 72, bottom: 64,
@@ -67,8 +67,10 @@ class _MapaCentrosState extends State<MapaCentros> {
         avatar: const Icon(Icons.location_off),
         label: Text(tr(context, 'sinUbicacion', {'cantidad': sinUbicacion.length})),
         onPressed: () => widget.alVerSinUbicacion(sinUbicacion))),
-      // Botones de zoom abajo a la derecha, por encima de la atribución del mapa.
-      Positioned(right: 12, bottom: 32, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      // Crédito de OpenStreetMap, abajo a la derecha.
+      const Positioned(right: 8, bottom: 8, child: AtribucionMapa()),
+      // Botones de zoom abajo a la derecha, por encima del crédito del mapa.
+      Positioned(right: 12, bottom: 44, child: Column(mainAxisSize: MainAxisSize.min, children: [
         FloatingActionButton.small(heroTag: null, tooltip: 'Acercar',
           backgroundColor: esquema.surface, foregroundColor: esquema.primary,
           onPressed: _acercar, child: const Icon(Icons.add)),
