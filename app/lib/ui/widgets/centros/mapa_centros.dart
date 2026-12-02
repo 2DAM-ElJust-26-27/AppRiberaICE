@@ -59,7 +59,8 @@ class _MapaCentrosState extends State<MapaCentros> {
           ]),
           const SimpleAttributionWidget(source: Text('OpenStreetMap')),
         ]),
-      if (widget.mapaBaseFalla) Positioned(top: 8, left: 8, right: 8,
+      // Abajo, para no quedar tapado por los filtros que flotan arriba.
+      if (widget.mapaBaseFalla) Positioned(left: 8, right: 72, bottom: 64,
         child: AvisoMapa(alVerLista: widget.alVerLista)),
       // Los centros sin coordenadas tienen una vía alternativa de acceso.
       if (sinUbicacion.isNotEmpty) Positioned(left: 8, bottom: 8, child: ActionChip(
