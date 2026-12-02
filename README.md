@@ -12,7 +12,7 @@ Aquest repositori conté **només la part d'usuari** (consulta): no hi ha part d
 | Client | Flutter · Web i Android (estat amb `StatefulWidget` + `setState`, sense gestors d'estat) | [`app/`](app) |
 | Servidor | Docker Compose | [`docker-compose.yml`](docker-compose.yml) |
 | Dades del Sprint 1 | XML · CSV · JSON (amb `serveis.json` i `manifest.json` adaptats al nou esquema) | [`dades/sprint-1/`](dades/sprint-1) |
-| Dades complementàries | punts de 16 centres geocodificats amb CartoCiudad (IGN/CNIG) | [`dades/complements/`](dades/complements) |
+| Dades complementàries | punts de 16 centres geocodificats amb CartoCiudad (IGN/CNIG); el de CEN19 (Solimar — Sollana) corregit a mà | [`dades/complements/`](dades/complements) |
 
 La planificació i les decisions estan a [`docs/GUIA.md`](docs/GUIA.md). Arquitectura (C4 i UML):
 [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) · model de dades: [`docs/MODEL-DADES.md`](docs/MODEL-DADES.md) ·
@@ -88,6 +88,25 @@ Reconstruir la imatge no modifica automàticament les taules existents. Si ja te
 una base de dades amb l’esquema anterior (taula `font` o `horari.servei_id`), feu
 una còpia de seguretat i seguiu la [guia de migració](docs/ACTUALIZACION-BD.md)
 abans de reconstruir l’API.
+
+#### Correcció de coordenades
+
+El punt de **CEN19 · Solimar — Sollana** que donava CartoCiudad era només aproximat (topònim).
+L'hem corregit a mà a `39°16'27.7"N 0°23'05.4"W`, és a dir **39.274361, -0.384833**
+(precisió `manual`), en dos llocs:
+
+- **Fitxer** `dades/complements/punts-centres.csv`, perquè una instal·lació nova el carregue bé.
+- **Base de dades existent**, perquè l'importador només posa punts als centres que no en tenen:
+
+```bash
+docker compose exec -T bd psql -U ribera -d ribera -c "UPDATE centre
+   SET latitud = 39.274361, longitud = -0.384833, precisio_punt = 'manual'
+ WHERE id = (SELECT registre_id FROM identitat_importacio
+              WHERE tipus_registre = 'centre' AND codi_origen = 'CEN19');"
+```
+
+Per corregir un altre punt, seguiu els mateixos passos: latitud i longitud sempre juntes,
+en graus decimals (Oest i Sud en negatiu) i mai (0,0).
 
 Per parar el servidor conservant les dades: `docker compose down`.
 
