@@ -7,7 +7,7 @@ import 'package:connectant_ribera/domain/entities/servicio.dart';
 import 'package:connectant_ribera/domain/repositories/repositorio_servicios.dart';
 import 'package:connectant_ribera/domain/logic/logica_asistente.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
-import 'package:connectant_ribera/ui/widgets/common/boton_contraste.dart';
+import 'package:connectant_ribera/ui/widgets/common/boton_accesibilidad.dart';
 import 'package:connectant_ribera/ui/widgets/common/carga_datos.dart';
 import 'package:connectant_ribera/ui/widgets/asistente/resumen_respuestas.dart';
 import 'package:connectant_ribera/ui/widgets/asistente/pregunta_asistente.dart';
@@ -27,6 +27,7 @@ class _PantallaAsistenteState extends State<PantallaAsistente> {
   final List<Referencia?> _respuestas = [null, null, null];
   int _paso = 0;
   bool _verResultados = false;
+  bool _verTodas = false;
   late Future<List<Servicio>> _candidatos = _solicitar();
 
   /// Envía exclusivamente las respuestas de los pasos ya confirmados a la API.
@@ -41,6 +42,7 @@ class _PantallaAsistenteState extends State<PantallaAsistente> {
     setState(() {
       _paso = paso;
       _verResultados = false;
+      _verTodas = false;
       _candidatos = _solicitar();
     });
   }
@@ -62,21 +64,36 @@ class _PantallaAsistenteState extends State<PantallaAsistente> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(tr(context, 'servicios')), actions: const [BotonContraste()]),
-    body: cargaDatos(_candidatos, (servicios) {
-      final resultados = _verResultados || _paso >= 3;
-      return ListView(padding: const EdgeInsets.all(16), children: [
-        const SaludoAsistente(), ResumenRespuestas(respuestas: _respuestas, paso: _paso),
-        const SizedBox(height: 8),
-        // Cada componente recibe datos y callbacks, no repositorios.
-        if (resultados) ...resultadosAsistente(context, servicios: servicios, paso: _paso,
-          alAbrir: (id) => widget.abrirServicio(context, id), alRetroceder: _retroceder,
-          alContinuar: () => setState(() => _verResultados = false), alReiniciar: _reiniciar)
-        else ...preguntaAsistente(context, paso: _paso, cantidad: servicios.length,
-          opciones: contarOpciones(servicios, _paso), marcada: _respuestas[_paso],
-          alResponder: _responder, alRetroceder: _retroceder,
-          alVerResultados: () => setState(() => _verResultados = true)),
-      ]);
-    }),
+    body: SafeArea(bottom: false, child: Column(children: [
+      // Cabecera: título y botón de accesibilidad, en el mismo sitio que en las otras pestañas.
+      Padding(padding: const EdgeInsets.fromLTRB(20, 12, 16, 0), child: Row(children: [
+        Expanded(child: Semantics(header: true, child: Text(tr(context, 'servicios'),
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Theme.of(context).colorScheme.primary)))),
+        const BotonAccesibilidad(),
+      ])),
+      Expanded(child: cargaDatos(_candidatos, (servicios) {
+        final resultados = _verResultados || _paso >= 3;
+        return Column(children: [
+          Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 16), children: [
+            const SaludoAsistente(),
+            ResumenRespuestas(respuestas: _respuestas, paso: _paso),
+            const SizedBox(height: 12),
+            // Cada componente recibe datos y callbacks, no repositorios.
+            if (resultados) ...resultadosAsistente(context, servicios: servicios,
+              alAbrir: (id) => widget.abrirServicio(context, id))
+            else ...preguntaAsistente(context, paso: _paso, cantidad: servicios.length,
+              opciones: contarOpciones(servicios, _paso), marcada: _respuestas[_paso], verTodas: _verTodas,
+              alResponder: _responder, alVerTodas: () => setState(() => _verTodas = !_verTodas)),
+          ])),
+          // Botones fijos abajo, siempre a mano.
+          Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 12), child: resultados
+            ? botonesResultados(context, paso: _paso, alRetroceder: _retroceder,
+                alContinuar: () => setState(() => _verResultados = false), alReiniciar: _reiniciar)
+            : botonesPregunta(context, paso: _paso, cantidad: servicios.length,
+                alRetroceder: _retroceder, alCualquiera: () => _responder(null),
+                alVerResultados: () => setState(() => _verResultados = true))),
+        ]);
+      })),
+    ])),
   );
 }

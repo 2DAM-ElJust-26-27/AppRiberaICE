@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:connectant_ribera/ui/widgets/common/navegacion_adaptativa.dart';
 
 class PantallaInicio extends StatefulWidget {
@@ -17,10 +18,14 @@ class _PantallaInicioState extends State<PantallaInicio> {
   @override
   Widget build(BuildContext context) {
     // IndexedStack conserva el estado al cambiar de pestaña.
-    return NavegacionAdaptativa(
-      pantalla: IndexedStack(index: _pestana, children: widget.pantallas),
-      indice: _pestana,
-      alSeleccionar: (indice) => setState(() => _pestana = indice),
+    // Sin barra superior: la barra de estado del móvil es transparente con iconos oscuros.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
+      child: NavegacionAdaptativa(
+        pantalla: IndexedStack(index: _pestana, children: widget.pantallas),
+        indice: _pestana,
+        alSeleccionar: (indice) => setState(() => _pestana = indice),
+      ),
     );
   }
 }

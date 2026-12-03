@@ -116,27 +116,38 @@ Per parar el servidor conservant les dades: `docker compose down`.
 
 Cal tindre Flutter instal·lat i Chrome disponible per a la versió web, o l’SDK d’Android i un emulador per a Android. El `pubspec.lock` actual indica Flutter >= 3.44.0 i Dart >= 3.13.0 (< 4.0.0).
 
-Tres pestanyes (Centres és la primera en obrir l'app):
+Tres pestanyes (Centres és la primera en obrir l'app). Totes segueixen el mateix patró: **la barra
+de cerca i el botó d'accessibilitat (♿) sempre al mateix lloc, a dalt a la dreta**.
 
-- **Serveis**: l'assistent guiat «Kevin» pregunta per a qui és l'ajuda, en quin municipi i quin tipus de
-  lloc. Cada resposta filtra a l'API. Es poden veure els resultats en qualsevol moment, continuar
-  filtrant i tornar arrere sense perdre les respostes.
-- **Centres**: mapa d’OpenStreetMap amb els filtres flotant damunt, com en una app de mapes:
-  - una barra en forma de píldora per triar el servei (amb una «x» per llevar el filtre);
-  - una fila de píldores lliscant amb els tipus de centre (centre de dia, residencial...).
-    Servei i tipus es combinen i el filtre el fa l'API.
+- **Centres**: mapa d’OpenStreetMap a pantalla completa, sense barra superior, com en una app de mapes.
+  - A dalt flota la barra de cerca per triar el servei (amb una «x» per llevar el filtre; el filtre
+    el fa l'API) i, davall, el botó «N centres sense ubicació», que obri els que no tenen punt.
+  - A baix, centrada, la píldora «Veure la llista». En la llista, la barra queda fixa a dalt i la
+    píldora canvia a «Veure el mapa».
+  - En tocar un punt ix una targeta inferior amb el nom, el tipus, l'adreça i «Veure la fitxa».
+  - Botons `+` i `−` i el crèdit «© OpenStreetMap». Si el mapa base no carrega, ho avisa i la
+    resta funciona igual.
+- **Serveis**: l'assistent «Kevin» pregunta per a qui és l'ajuda, en quin municipi i quin tipus de
+  lloc, amb una barra de progrés de tres passos. Cada resposta filtra a l'API. Els botons queden
+  fixos a baix: tornar arrere (sense perdre les respostes), «Qualsevol» i «Veure els N serveis».
+- **Entitats**: la mateixa barra de cerca, per nom, i la llista d'entitats amb la forma jurídica i
+  el municipi.
 
-  En tocar un punt ix una targeta inferior amb el nom, el tipus, l'adreça i el botó «Veure la
-  fitxa»; ocupa tot l'ample al mòbil i respecta la barra de navegació d'Android. Es pot alternar
-  entre el mapa i la llista (en la llista els filtres van a dalt, sense tapar res). El mapa té
-  botons `+` i `−` i el crèdit «© OpenStreetMap» en una píldora que obri la pàgina de crèdits.
-  Els centres sense coordenades s'obrin des d'un botó del mapa i des de la llista. Si el mapa
-  base no carrega, ho avisa i la resta funciona igual.
-- **Entitats**: llista d'entitats amb la seua forma jurídica i municipi, i accés a la fitxa de cada entitat.
+**Fitxes** de centre, servei i entitat: nom gran, etiqueta de tipus i adreça; botons grans de
+**Trucar**, **Correu** i **Com arribar** (només si hi ha telèfon, correu o punt al mapa); i les
+seccions (contactes, horaris, serveis, qui el gestiona...) en targetes.
 
-La interfície utilitza un tema Material 3 amb una paleta corporativa verda, targetes
-arredonides i estils comuns de navegació, botons i fitxes. S’han renovat la salutació
-de Kevin, els llistats de centres i entitats, el filtre de centres i les seccions de les fitxes.
+**Accessibilitat** (botó ♿): obri una fulla amb
+- **Alt contrast**: fons blanc, text negre i vores gruixudes. Funciona.
+- **Mida de la lletra** i **Idioma**: es mostren desactivats amb l'etiqueta «Properament»; encara
+  no estan implementats. (L'idioma es pot triar en arrancar amb `--dart-define=IDIOMA=es`.)
+
+Sistema de disseny (a `app/lib/ui/theme/tema.dart` i `app/lib/ui/widgets/common/`): verd fosc per
+a les accions, verd Ribera per a les icones; tres formes (píldora per a barres i botons, targeta
+amb cantons de 16 per al contingut, cercle per als botons d'icona); botons d'almenys 48 px; espais
+en múltiples de 8. Peces comunes: `BarraBusqueda`, `BotonAccesibilidad`, `PildoraFlotante`,
+`TarjetaLista`, `TituloLista`, `AccionesFicha`, `Seccion`. La proposta visual completa és al
+mockup de l'equip («Connectant la Ribera · Proposta d'interfície»).
 
 ```bash
 cd app

@@ -1,4 +1,4 @@
-/// Muestra una sección de ficha y su contenido.
+/// Sección de una ficha: tarjeta blanca con título verde.
 library;
 
 import 'package:flutter/material.dart';
@@ -10,15 +10,18 @@ class Seccion extends StatelessWidget {
   const Seccion(this.titulo, this.hijos, {super.key});
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [const SizedBox(height: 24),
-      Text(titulo, style: Theme.of(context).textTheme.titleMedium
-        ?.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
-      const Divider(),
-      if (hijos.isEmpty) Text(tr(context, 'noConsta'),
-        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-      ...hijos,
-    ],
-  );
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    return Card(child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Semantics(header: true, child: Text(titulo, style: TextStyle(fontSize: 16,
+          fontWeight: FontWeight.bold, color: esquema.primary))),
+        const SizedBox(height: 4),
+        if (hijos.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(tr(context, 'noConsta'), style: TextStyle(color: esquema.onSurfaceVariant))),
+        ...hijos,
+      ]),
+    ));
+  }
 }

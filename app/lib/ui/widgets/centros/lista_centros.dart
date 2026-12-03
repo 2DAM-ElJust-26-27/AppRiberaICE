@@ -8,9 +8,13 @@ import 'package:connectant_ribera/ui/widgets/centros/fila_centro.dart';
 class ListaCentros extends StatelessWidget {
   final List<Centro> centros;
   final ValueChanged<int> alAbrir;
-  const ListaCentros({super.key, required this.centros, required this.alAbrir});
+  /// Lo que va antes de las filas (la barra de búsqueda y el título).
+  final List<Widget> cabecera;
+  const ListaCentros({super.key, required this.centros, required this.alAbrir, this.cabecera = const []});
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
+  // Abajo deja sitio para la píldora flotante «Ver el mapa».
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 96), children: [
+    ...cabecera,
     for (final centro in centros) FilaCentro(centro: centro, alPulsar: () => alAbrir(centro.id)),
   ]);
 }

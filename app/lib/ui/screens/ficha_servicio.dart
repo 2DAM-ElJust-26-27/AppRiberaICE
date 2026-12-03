@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:connectant_ribera/domain/entities/servicio.dart';
 import 'package:connectant_ribera/domain/repositories/repositorio_servicios.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
+import 'package:connectant_ribera/ui/widgets/common/boton_accesibilidad.dart';
 import 'package:connectant_ribera/ui/widgets/common/carga_datos.dart';
 import 'package:connectant_ribera/ui/widgets/fichas/contenido_servicio.dart';
 
@@ -23,7 +24,7 @@ class _FichaServicioState extends State<FichaServicio> {
   late final Future<Servicio> _servicio = widget.repositorio.obtenerServicio(widget.id);
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(tr(context, 'servicio'))),
+    appBar: AppBar(title: Text(tr(context, 'servicio')), actions: const [BotonAccesibilidad(), SizedBox(width: 8)]),
     body: cargaDatos(_servicio, (servicio) => ContenidoServicio(servicio: servicio, abrirCentro: widget.abrirCentro, abrirEntidad: widget.abrirEntidad)),
   );
 }

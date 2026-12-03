@@ -4,11 +4,13 @@ library;
 import 'package:flutter/material.dart';
 import 'package:connectant_ribera/domain/entities/entidad.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
+import 'package:connectant_ribera/ui/widgets/common/acciones_ficha.dart';
 import 'package:connectant_ribera/ui/widgets/common/dato.dart';
 import 'package:connectant_ribera/ui/widgets/common/enlace.dart';
 import 'package:connectant_ribera/ui/widgets/common/seccion.dart';
 import 'package:connectant_ribera/ui/widgets/common/lista_contactos.dart';
 import 'package:connectant_ribera/ui/widgets/common/lista_horarios.dart';
+import 'package:connectant_ribera/ui/widgets/fichas/cabecera_ficha.dart';
 
 class ContenidoEntidad extends StatelessWidget {
   final Entidad entidad;
@@ -17,12 +19,11 @@ class ContenidoEntidad extends StatelessWidget {
   const ContenidoEntidad({super.key, required this.entidad, required this.abrirCentro, required this.abrirServicio});
 
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
-      Text(entidad.nombre, style: Theme.of(context).textTheme.headlineSmall),
-      dato(tr(context, 'formaJuridica'), entidad.formaJuridica?.nombre),
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
+      CabeceraFicha(nombre: entidad.nombre, etiqueta: entidad.formaJuridica?.nombre,
+        direccion: [entidad.direccion, entidad.municipio?.nombre].whereType<String>().join(' · ')),
       dato(tr(context, 'sector'), entidad.sector),
-      dato(tr(context, 'direccion'), entidad.direccion),
-      dato(tr(context, 'municipio'), entidad.municipio?.nombre),
+      AccionesFicha(contactos: entidad.contactos),
       Seccion(tr(context, 'contactos'), listaContactos(entidad.contactos)),
       Seccion(tr(context, 'horarios'), listaHorarios(entidad.horarios)),
       Seccion(tr(context, 'serviciosEntidad'), [for (final servicio in entidad.servicios)

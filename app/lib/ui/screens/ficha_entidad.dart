@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:connectant_ribera/domain/entities/entidad.dart';
 import 'package:connectant_ribera/domain/repositories/repositorio_entidades.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
+import 'package:connectant_ribera/ui/widgets/common/boton_accesibilidad.dart';
 import 'package:connectant_ribera/ui/widgets/common/carga_datos.dart';
 import 'package:connectant_ribera/ui/widgets/fichas/contenido_entidad.dart';
 
@@ -23,7 +24,7 @@ class _FichaEntidadState extends State<FichaEntidad> {
   late final Future<Entidad> _entidad = widget.repositorio.obtenerEntidad(widget.id);
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(tr(context, 'entidad'))),
+    appBar: AppBar(title: Text(tr(context, 'entidad')), actions: const [BotonAccesibilidad(), SizedBox(width: 8)]),
     body: cargaDatos(_entidad, (entidad) => ContenidoEntidad(entidad: entidad, abrirCentro: widget.abrirCentro, abrirServicio: widget.abrirServicio)),
   );
 }

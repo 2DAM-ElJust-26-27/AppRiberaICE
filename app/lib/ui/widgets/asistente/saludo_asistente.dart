@@ -9,12 +9,18 @@ class SaludoAsistente extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final esquema = Theme.of(context).colorScheme;
-    return Card(color: esquema.secondaryContainer, child: ListTile(
-      contentPadding: const EdgeInsets.all(16),
-      leading: CircleAvatar(radius: 28, backgroundColor: esquema.primary,
-        foregroundColor: esquema.onPrimary, child: const Icon(Icons.support_agent, size: 30)),
-      title: Text(tr(context, 'saludoKevin'), style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text(tr(context, 'introduccionKevin')),
+    return Card(child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        CircleAvatar(radius: 22, backgroundColor: esquema.primary,
+          child: Icon(Icons.support_agent, color: esquema.onPrimary)),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr(context, 'saludoKevin'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 2),
+          Text(tr(context, 'introduccionKevin'), style: TextStyle(fontSize: 15, color: esquema.onSurfaceVariant)),
+        ])),
+      ]),
     ));
   }
 }

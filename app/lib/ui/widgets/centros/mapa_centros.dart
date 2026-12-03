@@ -15,10 +15,8 @@ class MapaCentros extends StatefulWidget {
   final VoidCallback alFallar;
   final VoidCallback alVerLista;
   final ValueChanged<Centro> alSeleccionar;
-  final ValueChanged<List<Centro>> alVerSinUbicacion;
   const MapaCentros({super.key, required this.centros, required this.mapaBaseFalla,
-    required this.alFallar, required this.alVerLista, required this.alSeleccionar,
-    required this.alVerSinUbicacion});
+    required this.alFallar, required this.alVerLista, required this.alSeleccionar});
 
   @override
   State<MapaCentros> createState() => _MapaCentrosState();
@@ -43,7 +41,6 @@ class _MapaCentrosState extends State<MapaCentros> {
   @override
   Widget build(BuildContext context) {
     final conUbicacion = widget.centros.where((c) => c.tieneUbicacion).toList();
-    final sinUbicacion = widget.centros.where((c) => !c.tieneUbicacion).toList();
     final esquema = Theme.of(context).colorScheme;
     return Stack(children: [
       FlutterMap(mapController: _controlador,
@@ -53,32 +50,40 @@ class _MapaCentrosState extends State<MapaCentros> {
           userAgentPackageName: 'cat.ribera.connectant_ribera',
           errorTileCallback: (tile, error, stackTrace) => widget.alFallar()),
           MarkerLayer(markers: [for (final centro in conUbicacion)
-            Marker(point: LatLng(centro.latitud!, centro.longitud!), width: 40, height: 40,
-              alignment: Alignment.topCenter, child: GestureDetector(
-                onTap: () => widget.alSeleccionar(centro),
-                child: Icon(Icons.location_on, size: 40, color: esquema.primary))),
+            Marker(point: LatLng(centro.latitud!, centro.longitud!), width: 48, height: 48,
+              alignment: Alignment.topCenter, child: Semantics(button: true, label: centro.nombre,
+                child: GestureDetector(onTap: () => widget.alSeleccionar(centro),
+                  child: Icon(Icons.location_on, size: 44, color: esquema.primary,
+                    shadows: const [Shadow(color: Colors.white, blurRadius: 4)])))),
           ]),
         ]),
       // Abajo, para no quedar tapado por los filtros que flotan arriba.
-      if (widget.mapaBaseFalla) Positioned(left: 8, right: 72, bottom: 64,
+      if (widget.mapaBaseFalla) Positioned(left: 8, right: 72, bottom: 84,
         child: AvisoMapa(alVerLista: widget.alVerLista)),
-      // Los centros sin coordenadas tienen una vía alternativa de acceso.
-      if (sinUbicacion.isNotEmpty) Positioned(left: 8, bottom: 8, child: ActionChip(
-        avatar: const Icon(Icons.location_off),
-        label: Text(tr(context, 'sinUbicacion', {'cantidad': sinUbicacion.length})),
-        onPressed: () => widget.alVerSinUbicacion(sinUbicacion))),
       // Crédito de OpenStreetMap, abajo a la derecha.
       const Positioned(right: 8, bottom: 8, child: AtribucionMapa()),
       // Botones de zoom abajo a la derecha, por encima del crédito del mapa.
       Positioned(right: 12, bottom: 44, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        FloatingActionButton.small(heroTag: null, tooltip: 'Acercar',
-          backgroundColor: esquema.surface, foregroundColor: esquema.primary,
-          onPressed: _acercar, child: const Icon(Icons.add)),
+        _BotonZoom(icono: Icons.add, texto: tr(context, 'acercar'), alPulsar: _acercar),
         const SizedBox(height: 8),
-        FloatingActionButton.small(heroTag: null, tooltip: 'Alejar',
-          backgroundColor: esquema.surface, foregroundColor: esquema.primary,
-          onPressed: _alejar, child: const Icon(Icons.remove)),
+        _BotonZoom(icono: Icons.remove, texto: tr(context, 'alejar'), alPulsar: _alejar),
       ])),
     ]);
   }
+}
+
+/// Botón redondo blanco de 48 con sombra (zoom del mapa).
+class _BotonZoom extends StatelessWidget {
+  final IconData icono;
+  final String texto;
+  final VoidCallback alPulsar;
+  const _BotonZoom({required this.icono, required this.texto, required this.alPulsar});
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white, shape: const CircleBorder(), elevation: 3, shadowColor: Colors.black45,
+    child: IconButton(tooltip: texto, onPressed: alPulsar, iconSize: 26,
+      style: IconButton.styleFrom(fixedSize: const Size(48, 48)),
+      icon: Icon(icono, color: Theme.of(context).colorScheme.primary)),
+  );
 }

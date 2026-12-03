@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:connectant_ribera/domain/entities/centro.dart';
 import 'package:connectant_ribera/domain/repositories/repositorio_centros.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
+import 'package:connectant_ribera/ui/widgets/common/boton_accesibilidad.dart';
 import 'package:connectant_ribera/ui/widgets/common/carga_datos.dart';
 import 'package:connectant_ribera/ui/widgets/fichas/contenido_centro.dart';
 
@@ -23,7 +24,7 @@ class _FichaCentroState extends State<FichaCentro> {
   late final Future<Centro> _centro = widget.repositorio.obtenerCentro(widget.id);
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(tr(context, 'centro'))),
+    appBar: AppBar(title: Text(tr(context, 'centro')), actions: const [BotonAccesibilidad(), SizedBox(width: 8)]),
     body: cargaDatos(_centro, (centro) => ContenidoCentro(centro: centro, abrirEntidad: widget.abrirEntidad, abrirServicio: widget.abrirServicio)),
   );
 }
