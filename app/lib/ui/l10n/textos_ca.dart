@@ -80,4 +80,8 @@ const Map<String, String> textosCa = {
   "acercar": "Acostar",
   "alejar": "Allunyar",
   "quienGestiona": "Qui el gestiona",
+  "preguntaKevin": "Què necessites? Pregunta a Kevin",
+  "quitarFiltros": "Llevar els filtres",
+  "abrirKevin": "Obrir l'assistent Kevin",
+  "cerrarKevin": "Amagar l'assistent",
 };

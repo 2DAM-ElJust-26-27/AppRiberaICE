@@ -1,20 +1,25 @@
-/// Coordina estado, consultas y acciones de la pantalla de centros.
+/// Pantalla única de la app: el mapa de centros con el asistente Kevin.
 ///
-/// Mapa: a pantalla completa, con la barra de búsqueda flotando arriba y la píldora
-/// «Ver la lista» abajo. Lista: la misma barra arriba y la píldora «Ver el mapa».
+/// - Arriba flota la barra de Kevin (con el botón de accesibilidad). Al tocarla, la barra
+///   crece hacia abajo y dentro aparecen las preguntas, encima del mapa.
+/// - Cada respuesta confirmada filtra, en la API, los servicios del panel y los centros
+///   del mapa a la vez: para quién (colectivo), dónde (municipio) y qué tipo de lugar.
+/// - La píldora «Ver la lista» alterna entre el mapa y la lista de los mismos centros.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:connectant_ribera/domain/entities/centro.dart';
+import 'package:connectant_ribera/domain/entities/referencia.dart';
 import 'package:connectant_ribera/domain/entities/servicio.dart';
 import 'package:connectant_ribera/domain/repositories/repositorio_centros.dart';
 import 'package:connectant_ribera/domain/repositories/repositorio_servicios.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
-import 'package:connectant_ribera/ui/widgets/common/barra_busqueda.dart';
-import 'package:connectant_ribera/ui/widgets/common/carga_datos.dart';
+import 'package:connectant_ribera/ui/widgets/common/indicador_carga.dart';
+import 'package:connectant_ribera/ui/widgets/common/mensaje_error.dart';
 import 'package:connectant_ribera/ui/widgets/common/pildora_flotante.dart';
 import 'package:connectant_ribera/ui/widgets/common/titulo_lista.dart';
-import 'package:connectant_ribera/ui/widgets/centros/filtro_centros.dart';
+import 'package:connectant_ribera/ui/widgets/asistente/barra_kevin.dart';
+import 'package:connectant_ribera/ui/widgets/asistente/panel_kevin.dart';
 import 'package:connectant_ribera/ui/widgets/centros/lista_centros.dart';
 import 'package:connectant_ribera/ui/widgets/centros/mapa_centros.dart';
 import 'package:connectant_ribera/ui/widgets/centros/tarjeta_centro.dart';
@@ -24,27 +29,68 @@ class PantallaCentros extends StatefulWidget {
   final RepositorioCentros repositorioCentros;
   final RepositorioServicios repositorioServicios;
   final void Function(BuildContext, int) abrirCentro;
+  final void Function(BuildContext, int) abrirServicio;
   const PantallaCentros({super.key, required this.repositorioCentros,
-    required this.repositorioServicios, required this.abrirCentro});
+    required this.repositorioServicios, required this.abrirCentro, required this.abrirServicio});
   @override
   State<PantallaCentros> createState() => _PantallaCentrosState();
 }
 
 class _PantallaCentrosState extends State<PantallaCentros> {
-  // Las consultas se guardan para no repetirlas en cada build.
-  late Future<List<Centro>> _centros = widget.repositorioCentros.obtenerCentros();
-  late final Future<List<Servicio>> _servicios = widget.repositorioServicios.obtenerServicios();
-  int? _servicioSeleccionado;
+  // Respuestas de Kevin: null = «Cualquiera». Se conservan al retroceder o al cerrar el panel.
+  final List<Referencia?> _respuestas = [null, null, null];
+  int _paso = 0;               // pregunta actual (0, 1, 2); 3 = ya no quedan preguntas
+  bool _verResultados = false; // el usuario ha pedido ver los servicios
+  bool _verTodas = false;      // todas las opciones de la pregunta, no solo las primeras
+  bool _kevinAbierto = false;
   bool _verLista = false;
   bool _mapaBaseFalla = false;
 
-  /// Cambia el filtro y solicita al repositorio una nueva lista (lo aplica la API).
-  void _seleccionarServicio(int? id) {
+  late Future<List<Centro>> _centros = _pedirCentros();
+  late Future<List<Servicio>> _candidatos = _pedirServicios();
+  // Últimos centros recibidos: el mapa los sigue mostrando mientras llega la nueva lista,
+  // así no parpadea ni pierde el zoom en cada respuesta.
+  List<Centro>? _ultimosCentros;
+
+  // Solo cuentan las respuestas de las preguntas ya pasadas.
+  int? get _colectivo => _paso > 0 ? _respuestas[0]?.id : null;
+  int? get _municipio => _paso > 1 ? _respuestas[1]?.id : null;
+  int? get _tipo => _paso > 2 ? _respuestas[2]?.id : null;
+
+  Future<List<Centro>> _pedirCentros() => widget.repositorioCentros
+    .obtenerCentros(colectivo: _colectivo, municipio: _municipio, tipo: _tipo);
+
+  Future<List<Servicio>> _pedirServicios() => widget.repositorioServicios
+    .obtenerServicios(colectivo: _colectivo, municipio: _municipio, tipo: _tipo);
+
+  /// Cambia de pregunta y vuelve a pedir servicios y centros con los filtros nuevos.
+  void _irAlPaso(int paso) {
     setState(() {
-      _servicioSeleccionado = id;
-      _centros = widget.repositorioCentros.obtenerCentros(servicio: id);
+      _paso = paso;
+      _verResultados = false;
+      _verTodas = false;
+      _centros = _pedirCentros();
+      _candidatos = _pedirServicios();
     });
   }
+
+  void _responder(Referencia? valor) {
+    _respuestas[_paso] = valor;
+    _irAlPaso(_paso + 1);
+  }
+
+  void _retroceder() => _irAlPaso(_paso - 1);
+
+  void _reiniciar() {
+    _respuestas.fillRange(0, 3, null);
+    _irAlPaso(0);
+  }
+
+  /// Respuestas confirmadas, para la barra de arriba («Persones majors · Sueca»).
+  String get _resumen => [
+    for (var i = 0; i < _paso && i < 3; i++)
+      if (_respuestas[i] != null) _respuestas[i]!.nombre,
+  ].join(' · ');
 
   /// Avisa del error de teselas después de terminar el fotograma actual.
   void _mapaNoCarga() {
@@ -54,69 +100,89 @@ class _PantallaCentrosState extends State<PantallaCentros> {
     });
   }
 
-  /// Delega la apertura de la ficha al componente de navegación.
   void _abrirCentro(int id) => widget.abrirCentro(context, id);
 
-  void _cambiarVista() => setState(() => _verLista = !_verLista);
-
-  /// Barra de búsqueda con el desplegable de servicios y el botón de accesibilidad.
-  /// Mientras carga (o si la API falla) se ve con «Todos los servicios».
-  Widget _barra({required bool flotante}) => BarraBusqueda(
-    flotante: flotante,
-    contenido: FutureBuilder(
-      future: _servicios,
-      builder: (context, snapshot) => FiltroCentros(servicios: snapshot.data ?? const [],
-        seleccionado: _servicioSeleccionado, alSeleccionar: _seleccionarServicio)),
-  );
-
-  /// Chip «N centros sin ubicación»: los que no salen en el mapa siguen accesibles.
-  Widget _chipSinUbicacion() => FutureBuilder(
+  /// Espera los centros, pero mientras llega una lista nueva deja la anterior.
+  Widget _conCentros(Widget Function(List<Centro> centros) construir) => FutureBuilder<List<Centro>>(
     future: _centros,
     builder: (context, snapshot) {
-      final sin = (snapshot.data ?? const <Centro>[]).where((c) => !c.tieneUbicacion).toList();
-      if (sin.isEmpty) return const SizedBox.shrink();
-      return Align(alignment: Alignment.centerLeft, child: ActionChip(
-        avatar: const Icon(Icons.location_off_outlined),
-        label: Text(tr(context, 'centrosSinUbicacionCorto', {'cantidad': sin.length})),
-        backgroundColor: Colors.white, elevation: 3, shadowColor: Colors.black45,
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-        onPressed: () => mostrarCentrosSinUbicacion(context, sin, _abrirCentro)));
-    });
+      if (snapshot.hasError) return MensajeError(snapshot.error);
+      if (snapshot.hasData) _ultimosCentros = snapshot.data;
+      final centros = snapshot.data ?? _ultimosCentros;
+      if (centros == null) return const IndicadorCarga();
+      return construir(centros);
+    },
+  );
 
-  Widget _mapa(List<Centro> centros) => MapaCentros(centros: centros, mapaBaseFalla: _mapaBaseFalla,
-    alFallar: _mapaNoCarga, alVerLista: () => setState(() => _verLista = true),
-    alSeleccionar: (centro) => mostrarTarjetaCentro(context, centro, _abrirCentro));
+  Widget _barra({required bool flotante}) => BarraKevin(
+    resumen: _resumen,
+    abierto: _kevinAbierto,
+    flotante: flotante,
+    alAbrir: () => setState(() => _kevinAbierto = !_kevinAbierto),
+    alQuitarFiltros: _reiniciar,
+    desplegado: _kevinAbierto ? _panel() : null,
+  );
+
+  /// Botón «N centros sin ubicación»: los que no salen en el mapa siguen accesibles.
+  /// Si la API falla o aún no ha respondido, no se muestra (el error ya sale en el mapa).
+  Widget _chipSinUbicacion() => FutureBuilder<List<Centro>>(future: _centros, builder: (context, snapshot) {
+    final centros = snapshot.hasError ? const <Centro>[] : (snapshot.data ?? _ultimosCentros ?? const <Centro>[]);
+    final sin = centros.where((c) => !c.tieneUbicacion).toList();
+    if (sin.isEmpty) return const SizedBox.shrink();
+    return Align(alignment: Alignment.centerLeft, child: ActionChip(
+      avatar: const Icon(Icons.location_off_outlined),
+      label: Text(tr(context, 'centrosSinUbicacionCorto', {'cantidad': sin.length})),
+      backgroundColor: Colors.white, elevation: 3, shadowColor: Colors.black45,
+      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      onPressed: () => mostrarCentrosSinUbicacion(context, sin, _abrirCentro)));
+  });
+
+  Widget _panel() => PanelKevin(
+    candidatos: _candidatos, respuestas: _respuestas, paso: _paso,
+    verResultados: _verResultados, verTodas: _verTodas,
+    alResponder: _responder, alRetroceder: _retroceder,
+    alVerTodas: () => setState(() => _verTodas = !_verTodas),
+    alVerResultados: () => setState(() => _verResultados = true),
+    alContinuar: () => setState(() => _verResultados = false),
+    alReiniciar: _reiniciar,
+    alAbrirServicio: (id) => widget.abrirServicio(context, id),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final pildora = PildoraFlotante(
-      icono: _verLista ? Icons.map_outlined : Icons.list,
-      texto: tr(context, _verLista ? 'verMapa' : 'verLista'),
-      alPulsar: _cambiarVista);
-
+    final abajo = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       body: Stack(children: [
         if (_verLista)
-          // Lista: la barra queda fija arriba y la lista pasa por debajo sin taparla.
-          SafeArea(bottom: false, child: Column(children: [
-            Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: _barra(flotante: false)),
-            Expanded(child: cargaDatos(_centros, (centros) => ListaCentros(
+          // Lista: la barra queda fija arriba y la lista pasa por debajo.
+          SafeArea(bottom: false, child: Stack(children: [
+            Padding(padding: const EdgeInsets.only(top: 72), child: _conCentros((centros) => ListaCentros(
               centros: centros, alAbrir: _abrirCentro,
               cabecera: [TituloLista(titulo: tr(context, 'centros'),
                 recuento: tr(context, 'numResultados', {'cantidad': centros.length}))]))),
+            // La barra (y Kevin, al desplegarse) queda encima de la lista.
+            Positioned(top: 12, left: 16, right: 16, child: _barra(flotante: _kevinAbierto)),
           ]))
         else ...[
-          // Mapa a pantalla completa; la cabecera flota encima, como en una app de mapas.
-          Positioned.fill(child: cargaDatos(_centros, _mapa)),
+          // Mapa a pantalla completa; la barra de Kevin flota encima.
+          Positioned.fill(child: _conCentros((centros) => MapaCentros(centros: centros,
+            mapaBaseFalla: _mapaBaseFalla, alFallar: _mapaNoCarga,
+            alVerLista: () => setState(() => _verLista = true),
+            alSeleccionar: (centro) => mostrarTarjetaCentro(context, centro, _abrirCentro)))),
           Positioned(top: 0, left: 0, right: 0, child: SafeArea(bottom: false, child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              // Al abrir Kevin, la barra crece hacia abajo con las preguntas dentro.
               _barra(flotante: true),
-              const SizedBox(height: 10),
-              _chipSinUbicacion(),
+              if (!_kevinAbierto) ...[const SizedBox(height: 10), _chipSinUbicacion()],
             ])))),
         ],
-        Positioned(left: 0, right: 0, bottom: 16, child: Center(child: pildora)),
+        // Con el panel cerrado: la píldora para cambiar entre mapa y lista.
+        if (!_kevinAbierto)
+          Positioned(left: 0, right: 0, bottom: 16 + abajo, child: Center(child: PildoraFlotante(
+            icono: _verLista ? Icons.map_outlined : Icons.list,
+            texto: tr(context, _verLista ? 'verMapa' : 'verLista'),
+            alPulsar: () => setState(() => _verLista = !_verLista)))),
       ]),
     );
   }

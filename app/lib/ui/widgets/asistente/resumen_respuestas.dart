@@ -13,6 +13,7 @@ class ResumenRespuestas extends StatelessWidget {
     final dadas = [for (var i = 0; i < paso && i < respuestas.length; i++)
       if (respuestas[i] != null) respuestas[i]!.nombre];
     if (dadas.isEmpty) return const SizedBox.shrink();
-    return Wrap(spacing: 8, children: [for (final respuesta in dadas) Chip(label: Text(respuesta))]);
+    return Wrap(spacing: 6, runSpacing: 4, children: [for (final respuesta in dadas) Chip(
+      label: Text(respuesta, style: const TextStyle(fontSize: 13)), visualDensity: VisualDensity.compact)]);
   }
 }

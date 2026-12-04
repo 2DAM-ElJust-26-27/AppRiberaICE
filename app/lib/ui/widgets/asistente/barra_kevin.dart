@@ -1,0 +1,99 @@
+/// Barra flotante de arriba: abre el asistente Kevin y resume las respuestas dadas.
+/// Al abrirla, la propia barra crece hacia abajo y dentro aparecen las preguntas.
+/// El botón de accesibilidad sigue a la derecha.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:connectant_ribera/ui/l10n/textos.dart';
+import 'package:connectant_ribera/ui/widgets/common/boton_accesibilidad.dart';
+
+class BarraKevin extends StatelessWidget {
+  /// Respuestas ya confirmadas («Persones majors · Sueca»). Vacío: aún no hay filtros.
+  final String resumen;
+  /// Si el panel de Kevin está desplegado debajo de la barra.
+  final bool abierto;
+  /// Abre o cierra el panel.
+  final VoidCallback alAbrir;
+  final VoidCallback alQuitarFiltros;
+  /// Con sombra cuando flota sobre el mapa.
+  final bool flotante;
+  /// Lo que aparece dentro de la barra al desplegarla (las preguntas de Kevin).
+  final Widget? desplegado;
+  const BarraKevin({super.key, required this.resumen, required this.abierto, required this.alAbrir,
+    required this.alQuitarFiltros, this.flotante = true, this.desplegado});
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    final conFiltros = resumen.isNotEmpty;
+    return Material(
+      color: Colors.white,
+      elevation: flotante ? 4 : 0,
+      shadowColor: Colors.black45,
+      // Cerrada: píldora. Abierta: tarjeta redondeada que incluye las preguntas.
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30),
+        side: BorderSide(color: esquema.outlineVariant)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(height: 60, child: _fila(context, esquema, conFiltros)),
+        // Despliegue animado en los dos sentidos: al abrir crece hacia abajo
+        // y al cerrar se recoge hacia arriba (el contenido se ve mientras se recoge).
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          transitionBuilder: (hijo, animacion) =>
+            SizeTransition(sizeFactor: animacion, axisAlignment: -1, child: hijo),
+          layoutBuilder: (actual, anteriores) => Stack(alignment: Alignment.topCenter,
+            children: [...anteriores, if (actual != null) actual]),
+          child: desplegado == null
+            ? const SizedBox(key: ValueKey('plegada'), width: double.infinity)
+            : Column(key: const ValueKey('desplegada'), mainAxisSize: MainAxisSize.min, children: [
+                Divider(height: 1, color: esquema.outlineVariant),
+                // Cambios de tamaño dentro de Kevin (de una pregunta a otra), también suaves.
+                AnimatedSize(duration: const Duration(milliseconds: 200), curve: Curves.easeOut,
+                  alignment: Alignment.topCenter, child: desplegado!),
+              ]),
+        ),
+      ]),
+    );
+  }
+
+  /// La fila de siempre: Kevin, el texto, la flecha, la «x» y el botón de accesibilidad.
+  Widget _fila(BuildContext context, ColorScheme esquema, bool conFiltros) {
+    return Row(children: [
+          // Toda la parte izquierda abre a Kevin.
+          Expanded(child: Semantics(
+            button: true,
+            label: tr(context, abierto ? 'cerrarKevin' : 'abrirKevin'),
+            excludeSemantics: true,
+            child: InkWell(
+              onTap: alAbrir,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10, right: 4),
+                child: Row(children: [
+                  CircleAvatar(radius: 20, backgroundColor: esquema.primary,
+                    child: Icon(Icons.support_agent, color: esquema.onPrimary, size: 22)),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(
+                    conFiltros ? resumen : tr(context, 'preguntaKevin'),
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 17, color: esquema.onSurface,
+                      fontWeight: conFiltros ? FontWeight.bold : FontWeight.normal),
+                  )),
+                  // Flecha: el panel se despliega hacia abajo desde esta barra.
+                  Icon(abierto ? Icons.expand_less : Icons.expand_more, color: esquema.secondary),
+                ]),
+              ),
+            ),
+          )),
+          if (conFiltros)
+            IconButton(tooltip: tr(context, 'quitarFiltros'), icon: const Icon(Icons.close),
+              onPressed: alQuitarFiltros),
+          Container(width: 1, height: 28, color: esquema.outlineVariant,
+            margin: const EdgeInsets.symmetric(horizontal: 4)),
+          const BotonAccesibilidad(),
+          const SizedBox(width: 6),
+        ]);
+  }
+}

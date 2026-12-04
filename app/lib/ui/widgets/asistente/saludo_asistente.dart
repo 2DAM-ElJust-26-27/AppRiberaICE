@@ -10,15 +10,15 @@ class SaludoAsistente extends StatelessWidget {
   Widget build(BuildContext context) {
     final esquema = Theme.of(context).colorScheme;
     return Card(child: Padding(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(10),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        CircleAvatar(radius: 22, backgroundColor: esquema.primary,
-          child: Icon(Icons.support_agent, color: esquema.onPrimary)),
+        CircleAvatar(radius: 18, backgroundColor: esquema.primary,
+          child: Icon(Icons.support_agent, color: esquema.onPrimary, size: 20)),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(tr(context, 'saludoKevin'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          Text(tr(context, 'saludoKevin'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
           const SizedBox(height: 2),
-          Text(tr(context, 'introduccionKevin'), style: TextStyle(fontSize: 15, color: esquema.onSurfaceVariant)),
+          Text(tr(context, 'introduccionKevin'), style: TextStyle(fontSize: 13, color: esquema.onSurfaceVariant)),
         ])),
       ]),
     ));

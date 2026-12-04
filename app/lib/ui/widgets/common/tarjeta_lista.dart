@@ -8,19 +8,23 @@ class TarjetaLista extends StatelessWidget {
   final String titulo;
   final String? subtitulo;
   final VoidCallback alPulsar;
+  /// Más pequeña, para el panel de Kevin.
+  final bool compacta;
   const TarjetaLista({super.key, required this.icono, required this.titulo,
-    this.subtitulo, required this.alPulsar});
+    this.subtitulo, required this.alPulsar, this.compacta = false});
 
   @override
   Widget build(BuildContext context) {
     final esquema = Theme.of(context).colorScheme;
-    return Card(child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      leading: CircleAvatar(radius: 22, backgroundColor: esquema.secondaryContainer,
-        child: Icon(icono, color: esquema.onSecondaryContainer)),
-      title: Text(titulo, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+    return Card(margin: compacta ? const EdgeInsets.symmetric(vertical: 3) : null, child: ListTile(
+      dense: compacta,
+      contentPadding: EdgeInsets.symmetric(horizontal: compacta ? 10 : 14, vertical: compacta ? 0 : 4),
+      leading: CircleAvatar(radius: compacta ? 17 : 22, backgroundColor: esquema.secondaryContainer,
+        child: Icon(icono, color: esquema.onSecondaryContainer, size: compacta ? 18 : 24)),
+      title: Text(titulo, style: TextStyle(fontSize: compacta ? 15 : 17, fontWeight: FontWeight.bold)),
       subtitle: (subtitulo == null || subtitulo!.isEmpty) ? null
-        : Text(subtitulo!, style: TextStyle(fontSize: 15, color: esquema.onSurfaceVariant)),
+        : Text(subtitulo!, maxLines: compacta ? 2 : null, overflow: compacta ? TextOverflow.ellipsis : null,
+            style: TextStyle(fontSize: compacta ? 13 : 15, color: esquema.onSurfaceVariant)),
       trailing: Icon(Icons.chevron_right, color: esquema.onSurfaceVariant),
       onTap: alPulsar,
     ));

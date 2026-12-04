@@ -42,6 +42,8 @@ class _MapaCentrosState extends State<MapaCentros> {
   Widget build(BuildContext context) {
     final conUbicacion = widget.centros.where((c) => c.tieneUbicacion).toList();
     final esquema = Theme.of(context).colorScheme;
+    // Margen de la barra de gestos del móvil, si la hay.
+    final abajo = MediaQuery.paddingOf(context).bottom;
     return Stack(children: [
       FlutterMap(mapController: _controlador,
         options: const MapOptions(initialCenter: LatLng(39.15, -0.35), initialZoom: 10,
@@ -58,12 +60,12 @@ class _MapaCentrosState extends State<MapaCentros> {
           ]),
         ]),
       // Abajo, para no quedar tapado por los filtros que flotan arriba.
-      if (widget.mapaBaseFalla) Positioned(left: 8, right: 72, bottom: 84,
+      if (widget.mapaBaseFalla) Positioned(left: 8, right: 72, bottom: 84 + abajo,
         child: AvisoMapa(alVerLista: widget.alVerLista)),
       // Crédito de OpenStreetMap, abajo a la derecha.
-      const Positioned(right: 8, bottom: 8, child: AtribucionMapa()),
+      Positioned(right: 8, bottom: 8 + abajo, child: const AtribucionMapa()),
       // Botones de zoom abajo a la derecha, por encima del crédito del mapa.
-      Positioned(right: 12, bottom: 44, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      Positioned(right: 12, bottom: 44 + abajo, child: Column(mainAxisSize: MainAxisSize.min, children: [
         _BotonZoom(icono: Icons.add, texto: tr(context, 'acercar'), alPulsar: _acercar),
         const SizedBox(height: 8),
         _BotonZoom(icono: Icons.remove, texto: tr(context, 'alejar'), alPulsar: _alejar),

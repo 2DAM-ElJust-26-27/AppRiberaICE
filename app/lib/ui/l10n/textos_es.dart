@@ -80,4 +80,8 @@ const Map<String, String> textosEs = {
   "acercar": "Acercar",
   "alejar": "Alejar",
   "quienGestiona": "Quién lo gestiona",
+  "preguntaKevin": "¿Qué necesitas? Pregunta a Kevin",
+  "quitarFiltros": "Quitar los filtros",
+  "abrirKevin": "Abrir el asistente Kevin",
+  "cerrarKevin": "Ocultar el asistente",
 };
