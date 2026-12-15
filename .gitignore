@@ -1,8 +1,12 @@
-# Java / Maven
+# Java / Gradle
+api/.gradle/
+api/build/
+api/app/build/
 api/target/
+api/variables_entorn
 *.class
 *.jar
-!api/.mvn/wrapper/*.jar
+!api/gradle/wrapper/gradle-wrapper.jar
 
 # IDE
 .idea/

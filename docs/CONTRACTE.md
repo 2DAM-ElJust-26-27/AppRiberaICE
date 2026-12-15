@@ -74,6 +74,14 @@ Els ids els genera PostgreSQL; el camp `codi` de cada resposta és el codi d'ori
 Els horaris de la fitxa de servei s'obtenen de les seues prestacions (`horari.prestacio_id`).
 La resposta manté el camp `horaris` al nivell del servei, sense canviar el contracte de Flutter.
 
+## Salut i documentació
+
+| Ruta | Resposta |
+| --- | --- |
+| `GET /api/salut` | `200 {"estat":"correcte"}` si l'API pot consultar PostgreSQL; si no, `503` |
+| `GET /v3/api-docs` | descripció OpenAPI 3 de totes les rutes i esquemes (JSON), generada per springdoc |
+| `GET /swagger-ui.html` | pàgina Swagger UI per a provar les rutes des del navegador |
+
 ## Codis d'estat
 
 | Codi | Quan | Cos |
@@ -81,7 +89,9 @@ La resposta manté el camp `horaris` al nivell del servei, sense canviar el cont
 | **200** | Tot bé. Una llista pot ser buida: **no és un error**. | les dades |
 | **400** | Un paràmetre no és un número o no és positiu (`/api/centres/abc`, `?municipi=Cullera`, `/api/serveis/-3`). | `{"error": "El paràmetre «municipi» ha de ser un número"}` |
 | **404** | L'id no existeix (`/api/centres/999999`) o la ruta no existeix. | `{"error": "No existeix cap centre amb l'id 999999"}` |
-| **500** | Error intern (la base de dades no respon...). El detall s'escriu al registre del servidor, no a la resposta. | `{"error": "Error intern del servidor. Torna-ho a provar més tard."}` |
+| **405** | Un mètode que no és GET (l'API només consulta). | `{"error": "Mètode no permés: l'API només accepta GET"}` |
+| **503** | La base de dades no respon o la consulta falla. El detall s'escriu al registre del servidor, no a la resposta. | `{"error": "El servei no està disponible ara mateix. Torna-ho a provar més tard."}` |
+| **500** | Qualsevol altre error inesperat, també sense detalls. | `{"error": "Error intern del servidor. Torna-ho a provar més tard."}` |
 
 ## Com ho interpreta l'app
 

@@ -3,7 +3,8 @@
 # 1. bd: PostgreSQL crea les taules la primera vegada (bd/01-esquema.sql).
 # 2. importador: aplicació de consola Java que carrega dades/ i s'acaba.
 #    Es pot repetir: la segona vegada actualitza i no duplica res.
-# 3. api: arranca quan l'importador ha acabat i escolta al port 8080.
+# 3. api: Spring Boot. Arranca quan l'importador ha acabat i escolta al port 8080.
+#    Comprovació ràpida: http://localhost:8080/api/salut · documentació: /swagger-ui.html
 services:
   bd:
     image: postgres:16-alpine
@@ -34,8 +35,11 @@ services:
       BD_CONTRASENYA: ribera
     volumes:
       - ./dades:/dades:ro
-    # Mateix programa que l'API, però executant la classe Importador
-    entrypoint: ["java", "-Dfile.encoding=UTF-8", "-cp", "api.jar", "ribera.importador.Importador", "/dades/sprint-1", "/dades/complements"]
+    # Mateix jar que l'API, però executant la classe Importador (no arranca Spring).
+    # El PropertiesLauncher de Spring Boot permet triar una altra classe main del jar.
+    entrypoint: ["java", "-Dfile.encoding=UTF-8", "-Dloader.main=ribera.importador.Importador",
+                 "-cp", "api.jar", "org.springframework.boot.loader.launch.PropertiesLauncher",
+                 "/dades/sprint-1", "/dades/complements"]
 
   api:
     build: ./api
@@ -46,6 +50,8 @@ services:
       BD_URL: jdbc:postgresql://bd:5432/ribera
       BD_USUARI: ribera
       BD_CONTRASENYA: ribera
+      # Orígens que poden cridar l'API des del navegador (Flutter web). «*» = qualsevol
+      CORS_ORIGENS: "${CORS_ORIGENS:-*}"
     ports:
       - "${PUERTO_API:-8080}:8080"
 

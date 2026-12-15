@@ -1,13 +1,14 @@
 # Guia de desenvolupament · Connectant la Ribera (part d'usuari)
 
 **Objectiu del Sprint 1:** integrar les dades proporcionades (XML, CSV, JSON) en PostgreSQL,
-servir-les amb una API Javalin/JDBC per capes i consultar-les des d'un client Flutter amb
+servir-les amb una API Spring Boot/JDBC per capes i consultar-les des d'un client Flutter amb
 mapa, assistent i fitxes. Tot el codi, la interfície i la documentació són en valencià.
 
 Documents relacionats:
 [arquitectura (C4 i UML)](ARQUITECTURA.md) ·
 [model de dades (E/R amb cardinalitats)](MODEL-DADES.md) ·
 [contracte de l'API](CONTRACTE.md) ·
+[migració a Spring Boot](SPRING.md) ·
 [tauler del sprint](TAULER.md)
 
 ## Estructura
@@ -18,13 +19,17 @@ AppRibera/
 ├── bd/01-esquema.sql         → taules de la base de dades
 ├── dades/sprint-1/           → fitxers originals del sprint (no es modifiquen)
 ├── dades/complements/        → coordenades documentades (CartoCiudad) per al mapa
-├── api/src/main/java/ribera/
-│   ├── Aplicacio.java        → main de l'API: munta les capes i arranca Javalin
-│   ├── controlador/          → rutes HTTP, paràmetres i GestorErrors (400/404/500)
-│   ├── servei/               → lògica: valida, junta dades, NoTrobatException
-│   ├── repositori/           → SQL amb JDBC; BaseDades obri i tanca els recursos
-│   ├── model/                → entitats (records): Centre, Servei, Entitat, Referencia...
-│   └── importador/           → main de l'importador, lectors CSV/XML/JSON
+├── api/                      → projecte Gradle (settings.gradle.kts, gradlew)
+│   └── app/src/main/
+│       ├── resources/application.properties → BD, port, JSON i CORS
+│       └── java/ribera/
+│           ├── Aplicacio.java    → @SpringBootApplication: arranca Spring
+│           ├── config/           → CorsConfig
+│           ├── controlador/      → @RestController i ErrorsHttp (400/404/405/503/500)
+│           ├── servei/           → @Service: valida, obri la connexió, junta dades
+│           ├── repositori/       → @Repository: SQL amb JDBC; Jdbc tanca sentències i ResultSet
+│           ├── model/            → entitats (records): Centre, Servei, Entitat, Referencia...
+│           └── importador/       → main de l'importador, lectors CSV/XML/JSON
 ├── app/lib/
 │   ├── main.dart             → composición de dependencias y arranque
 │   ├── config/               → URL e idioma inicial
@@ -42,7 +47,7 @@ docker compose logs importador        # què ha importat
 cd app && flutter run -d chrome       # client web
 ```
 
-L'API queda a `http://localhost:8080`. PostgreSQL s'exposa al port **15432** de l'ordinador
+L'API queda a `http://localhost:8080` (comprovació: `/api/salut`; documentació: `/swagger-ui.html`). PostgreSQL s'exposa al port **15432** de l'ordinador
 (per no xocar amb un PostgreSQL instal·lat a Windows): a pgAdmin, `localhost:15432`, base de
 dades, usuari i contrasenya `ribera`.
 
@@ -52,7 +57,8 @@ Són el mateix `api.jar`, però programes independents amb el seu `main`.
 
 ### Importador (`ribera.importador.Importador`)
 
-Aplicació de consola que carrega els fitxers i acaba. No depén de Javalin.
+Aplicació de consola que carrega els fitxers i acaba. No arranca Spring: obri una connexió JDBC
+amb les variables `BD_URL`, `BD_USUARI` i `BD_CONTRASENYA`.
 
 1. **Lectors** (parseig): `LectorCsv` (catàlegs, territori, punts), `LectorXml` (entitats) i
    `LectorJson` (centres, serveis) convertixen cada fitxer en entitats del model. Primer es
@@ -81,20 +87,23 @@ No es fabriquen registres.
 ### API (`ribera.Aplicacio`)
 
 ```
-controlador → servei → repositori → BaseDades → PostgreSQL
-                                  ↘ model (entitats)
+controlador → servei → repositori → PostgreSQL
+               ↑ DataSource      ↘ model (entitats)
 ```
 
-- **Controlador**: llig la ruta i els paràmetres, crida el servei i torna JSON.
-- **Servei**: valida (ids positius), demana dades als repositoris i les junta en la fitxa.
-  Si no troba el registre, llança `NoTrobatException`.
-- **Repositori**: una consulta SQL amb paràmetres (`?`) per mètode; convertix cada fila del
-  `ResultSet` en una entitat.
-- **BaseDades**: obri la connexió, la sentència i el `ResultSet` amb `try-with-resources`,
-  que els tanca encara que hi haja un error.
-- **GestorErrors**: convertix les excepcions en 400, 404 o 500, sempre en JSON.
+- **Controlador** (`@RestController`): `@GetMapping`, `@PathVariable` i `@RequestParam`
+  lligen la ruta i els paràmetres; torna l'objecte i Spring el convertix en JSON.
+- **Servei** (`@Service`): valida (ids positius), demana una connexió al `DataSource`
+  (el pool HikariCP de Spring) amb `try-with-resources`, la passa als repositoris i junta
+  les dades en la fitxa. Si no troba el registre, llança `NoTrobatException`.
+- **Repositori** (`@Repository`): rep la connexió; una consulta SQL amb paràmetres (`?`) per
+  mètode i convertix cada fila del `ResultSet` en una entitat. Tanca la sentència i el
+  `ResultSet` (ajuda `Jdbc`), però no la connexió: és del servei.
+- **ErrorsHttp** (`@RestControllerAdvice`): convertix les excepcions en 400, 404, 405, 503 o
+  500, sempre en JSON.
 
-Les dependències es passen per constructor a `Aplicacio.crea(bd)`.
+Spring crea tots aquests components i els injecta **pel constructor** (sense `@Autowired`).
+Detall de la migració des de Javalin a [SPRING.md](SPRING.md).
 
 ## Recorregut d'una consulta: salut mental greu a Cullera
 
@@ -102,8 +111,8 @@ Les dependències es passen per constructor a `Aplicacio.crea(bd)`.
    `_solicitar()` crida `repositorio.obtenerServicios(colectivo: 5, municipio: 12)` (ids d'exemple).
 2. **Repositori (Dart)** → `ServicioHttp.get('/api/serveis', parametros: {...})` →
    `GET /api/serveis?collectiu=5&municipi=12`.
-3. **ServeiControlador** llig els paràmetres i crea un `Filtre`.
-4. **ServeiServei** valida el filtre i crida `ServeiRepositori.tots(filtre)`.
+3. **ServeiControlador** rep `collectiu` i `municipi` com a `Long` (`@RequestParam`) i crea un `Filtre`.
+4. **ServeiServei** valida el filtre, obri una connexió del pool i crida `ServeiRepositori.tots(connexio, filtre)`.
 5. **ServeiRepositori** afig a l'SQL un `EXISTS` per al col·lectiu i un altre per al municipi
    (servei → prestació → prestacio_centre → centre) i executa la consulta.
 6. Cap servei complix les dues coses: la resposta és **200 amb `[]`**.
@@ -127,7 +136,8 @@ Les dependències es passen per constructor a `Aplicacio.crea(bd)`.
 | --- | --- |
 | `LectorCsvTest` | comes dins de cometes, `\N` = null, files mal formades |
 | `ImportadorTest` | recomptes del manifest, 17 punts, segona càrrega sense duplicats, correcció no esborrada, codi erroni amb camí i rollback |
-| `ApiTest` | conjunts de `comprovacions.json` per l'API, llista buida = 200, 400, 404 i 500 en JSON |
+| `ApiTest` | `@SpringBootTest` en un port lliure: conjunts de `comprovacions.json`, llista buida = 200, 400, 404 i 405 en JSON, `/api/salut`, OpenAPI |
+| `ApiSenseBdTest` | API apuntant a una BD que no existeix: 503 en JSON sense detalls interns (no necessita PostgreSQL) |
 | `conversores_test.dart` | JSON → entitats, camps absents |
 | `repositorios_test.dart` | el repositori amb un client HTTP fals: paràmetres enviats, llista buida, 404 → ErrorApi |
 

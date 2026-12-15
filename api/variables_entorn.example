@@ -1,0 +1,9 @@
+# Variables per a arrancar l'API o l'importador fora de Docker (contra la BD del docker compose).
+# Copieu-lo a «variables_entorn» (no es puja a git) i carregueu-lo abans de ./gradlew:
+#   Linux/macOS:  set -a; source variables_entorn; set +a
+#   PowerShell:   Get-Content variables_entorn | Where-Object { $_ -match '^[A-Z]' } | ForEach-Object { $n, $v = $_ -split '=', 2; Set-Item "env:$n" $v }
+BD_URL=jdbc:postgresql://localhost:15432/ribera
+BD_USUARI=ribera
+BD_CONTRASENYA=ribera
+SERVER_PORT=8080
+CORS_ORIGENS=*

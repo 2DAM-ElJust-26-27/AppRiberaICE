@@ -31,7 +31,7 @@ flowchart TB
     osm["OpenStreetMap"]
 
     subgraph docker ["Docker Compose"]
-        api["<b>API</b> · ribera-api<br/><i>Java 21 · Javalin · JDBC</i><br/>port 8080, només GET"]
+        api["<b>API</b> · ribera-api<br/><i>Java 21 · Spring Boot · JDBC</i><br/>port 8080, només GET"]
         imp["<b>Importador</b> · ribera-importador<br/><i>aplicació de consola Java</i><br/>s'executa i acaba"]
         bd[("<b>PostgreSQL 16</b> · ribera-bd<br/>port 15432 a l'ordinador")]
     end
@@ -47,7 +47,8 @@ flowchart TB
 ```
 
 L'importador i l'API són el mateix `api.jar`, però programes diferents: cadascun té el seu
-`main` (`ribera.importador.Importador` i `ribera.Aplicacio`). L'API arranca quan l'importador
+`main` (`ribera.importador.Importador` i `ribera.Aplicacio`). L'importador es llança amb el
+`PropertiesLauncher` de Spring Boot (`-Dloader.main=...`) i no arranca Spring. L'API arranca quan l'importador
 ha acabat bé (`service_completed_successfully`).
 
 ## C4 · Nivell 3: components de l'API
@@ -58,17 +59,18 @@ Una petició travessa les capes sempre en el mateix sentit. Cap capa coneix la d
 flowchart TB
     app["App Flutter"]
     subgraph api ["API (ribera)"]
-        ctl["<b>controlador</b><br/>CentreControlador · ServeiControlador · EntitatControlador<br/><i>llig la petició, torna JSON i el codi HTTP</i>"]
-        err["<b>GestorErrors</b><br/><i>excepció → 400 / 404 / 500 en JSON</i>"]
-        srv["<b>servei</b><br/>CentreServei · ServeiServei · EntitatServei<br/><i>valida i junta dades; NoTrobat → 404</i>"]
-        rep["<b>repositori</b><br/>CentreRepositori · ServeiRepositori · EntitatRepositori · FillsRepositori<br/><i>SQL amb paràmetres; ResultSet → entitat</i>"]
-        bdc["<b>BaseDades</b><br/><i>obri i tanca connexió, sentència i ResultSet</i>"]
+        ctl["<b>controlador</b> · @RestController<br/>CentreControlador · ServeiControlador · EntitatControlador · SalutControlador<br/><i>@GetMapping; torna objectes i Spring fa el JSON</i>"]
+        err["<b>ErrorsHttp</b> · @RestControllerAdvice<br/><i>excepció → 400 / 404 / 405 / 503 / 500 en JSON</i>"]
+        srv["<b>servei</b> · @Service<br/>CentreServei · ServeiServei · EntitatServei · SalutServei<br/><i>valida, obri la connexió i junta dades; NoTrobat → 404</i>"]
+        ds["<b>DataSource</b><br/><i>pool HikariCP configurat per Spring</i>"]
+        rep["<b>repositori</b> · @Repository<br/>CentreRepositori · ServeiRepositori · EntitatRepositori · FillsRepositori<br/><i>rep la connexió; SQL amb paràmetres; ResultSet → entitat</i>"]
         mod["<b>model</b><br/>Centre · Servei · Entitat · Referencia · Filtre..."]
     end
     pg[("PostgreSQL")]
 
     app -- "GET /api/serveis?collectiu=5&municipi=12" --> ctl
-    ctl --> srv --> rep --> bdc --> pg
+    ctl --> srv --> rep --> pg
+    srv -- "getConnection()" --> ds --> pg
     ctl -. "excepcions" .-> err
     rep -. "crea" .-> mod
 ```
@@ -121,45 +123,51 @@ flowchart TB
 classDiagram
     direction LR
     class CentreControlador {
+        <<RestController>>
         -CentreServei servei
-        +registra(Javalin app)
-        -llista(Context ctx)
-        -fitxa(Context ctx)
+        +llista(servei, collectiu, municipi, tipus) List~Centre~
+        +fitxa(long id) Centre
     }
     class CentreServei {
+        <<Service>>
+        -DataSource dades
         -CentreRepositori centres
         -FillsRepositori fills
         +llista(Filtre f) List~Centre~
         +fitxa(long id) Centre
     }
     class CentreRepositori {
-        -BaseDades bd
-        +tots(Filtre f) List~Centre~
-        +perId(long id) Centre
-        +serveis(long centreId) List~Referencia~
+        <<Repository>>
+        +tots(Connection c, Filtre f) List~Centre~
+        +perId(Connection c, long id) Centre
+        +serveis(Connection c, long centreId) List~Referencia~
     }
     class ServeiServei {
         +llista(Filtre f) List~Servei~
         +fitxa(long id) Servei
     }
     class ServeiRepositori {
-        +tots(Filtre f) List~Servei~
-        +perId(long id) Servei
-        +prestacions(long id) List~Prestacio~
-        +collectiusPerServei() Map
+        <<Repository>>
+        +tots(Connection c, Filtre f) List~Servei~
+        +perId(Connection c, long id) Servei
+        +prestacions(Connection c, long id) List~Prestacio~
+        +collectiusPerServei(Connection c) Map
     }
     class FillsRepositori {
-        +contactes(Pare p, long id) List~Contacte~
-        +horaris(Pare p, long id) List~Horari~
-        +horarisServei(long id) List~Horari~
+        <<Repository>>
+        +contactes(Connection c, Pare p, long id) List~Contacte~
+        +horaris(Connection c, Pare p, long id) List~Horari~
+        +horarisServei(Connection c, long id) List~Horari~
     }
-    class BaseDades {
-        +connecta() Connection
-        +llista(sql, Mapejador, params) List~T~
-        +una(sql, Mapejador, params) T
+    class Jdbc {
+        +llista(Connection c, sql, Mapejador, params)$ List~T~
+        +una(Connection c, sql, Mapejador, params)$ T
     }
-    class GestorErrors {
-        +registra(Javalin app)$
+    class ErrorsHttp {
+        <<RestControllerAdvice>>
+        +parametreInvalid() 400
+        +noTrobat() 404
+        +baseDades() 503
     }
     class Centre {
         <<record>>
@@ -206,9 +214,9 @@ classDiagram
     CentreServei --> FillsRepositori
     ServeiServei --> ServeiRepositori
     ServeiServei --> FillsRepositori
-    CentreRepositori --> BaseDades
-    ServeiRepositori --> BaseDades
-    FillsRepositori --> BaseDades
+    CentreRepositori --> Jdbc
+    ServeiRepositori --> Jdbc
+    FillsRepositori --> Jdbc
     CentreRepositori ..> Centre : crea
     ServeiRepositori ..> Servei : crea
     Servei "1" *-- "0..*" Prestacio

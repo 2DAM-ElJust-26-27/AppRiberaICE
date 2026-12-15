@@ -8,7 +8,7 @@ Aquest repositori conté **només la part d'usuari** (consulta): no hi ha part d
 | Capa | Tecnologia | Carpeta |
 | --- | --- | --- |
 | Base de dades | PostgreSQL 16 | [`bd/`](bd) |
-| API + importador de consola | Java 21 · Javalin 6 · JDBC (Maven) | [`api/`](api) |
+| API + importador de consola | Java 21 · Spring Boot 4.2 · JDBC (Gradle) | [`api/`](api) |
 | Client | Flutter · Web i Android (estat amb `StatefulWidget` + `setState`, sense gestors d'estat) | [`app/`](app) |
 | Servidor | Docker Compose | [`docker-compose.yml`](docker-compose.yml) |
 | Dades del Sprint 1 | XML · CSV · JSON (amb `serveis.json` i `manifest.json` adaptats al nou esquema) | [`dades/sprint-1/`](dades/sprint-1) |
@@ -16,7 +16,7 @@ Aquest repositori conté **només la part d'usuari** (consulta): no hi ha part d
 
 La planificació i les decisions estan a [`docs/GUIA.md`](docs/GUIA.md). Arquitectura (C4 i UML):
 [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) · model de dades: [`docs/MODEL-DADES.md`](docs/MODEL-DADES.md) ·
-contracte de l'API: [`docs/CONTRACTE.md`](docs/CONTRACTE.md).
+contracte de l'API: [`docs/CONTRACTE.md`](docs/CONTRACTE.md) · migració a Spring: [`docs/SPRING.md`](docs/SPRING.md).
 
 ## Arrencada ràpida
 
@@ -208,27 +208,37 @@ d'error a [`docs/CONTRACTE.md`](docs/CONTRACTE.md).
 | `GET /api/serveis?collectiu=&municipi=&tipus=` | serveis amb els seus col·lectius, municipis i tipus de centre |
 | `GET /api/serveis/{id}` | fitxa: col·lectius, contactes, horaris i prestacions (entitat i centres) |
 | `GET /api/entitats` · `GET /api/entitats/{id}` | entitats i la seua fitxa |
+| `GET /api/salut` | `{"estat":"correcte"}` si l'API arriba a la BD; 503 si no |
 
-Errors en JSON `{"error": "..."}`: **400** paràmetre no vàlid, **404** no existeix, **500** error
-intern sense detalls. Una llista buida és un **200** amb `[]`.
+Errors en JSON `{"error": "..."}`: **400** paràmetre no vàlid, **404** no existeix, **503** la base
+de dades no respon, **500** error inesperat (sense detalls interns). Una llista buida és un **200** amb `[]`.
+
+Documentació OpenAPI generada per springdoc: `http://localhost:8080/swagger-ui.html` (pàgina per
+a provar les rutes) i `http://localhost:8080/v3/api-docs` (JSON).
 
 ## Desenvolupament sense Docker
 
-Cal tindre Java 21, Maven i PostgreSQL 16. La base de dades `ribera` ha d’existir i cal haver executat `bd/01-esquema.sql`.
+Cal tindre **Java 21** (JDK) i un PostgreSQL amb l'esquema de `bd/` creat; el més fàcil és fer
+servir el de Docker (`docker compose up -d bd`, port 15432). No cal instal·lar Gradle: el
+**Gradle Wrapper** (`gradlew`) baixa la versió del projecte la primera vegada.
 
 ```bash
-# Necessita un PostgreSQL local amb l'esquema de bd/ creat
 cd api
-mvn package
+cp variables_entorn.example variables_entorn      # i ajusteu-lo si cal
+set -a; source variables_entorn; set +a           # PowerShell: vegeu la capçalera del fitxer
+
+./gradlew :app:bootJar                            # Windows: .\gradlew.bat :app:bootJar
 
 # 1. Importador (aplicació de consola): carrega o actualitza dades/
-java -cp target/api.jar ribera.importador.Importador ../dades/sprint-1 ../dades/complements
+java -Dloader.main=ribera.importador.Importador -cp app/build/libs/api.jar \
+     org.springframework.boot.loader.launch.PropertiesLauncher ../dades/sprint-1 ../dades/complements
 
-# 2. API
-java -jar target/api.jar
+# 2. API (Spring Boot)
+./gradlew :app:bootRun                            # o: java -jar app/build/libs/api.jar
 ```
 
-Variables d'entorn: `BD_URL`, `BD_USUARI`, `BD_CONTRASENYA` (per defecte `jdbc:postgresql://localhost:5432/ribera`).
+Variables d'entorn: `BD_URL`, `BD_USUARI`, `BD_CONTRASENYA` (obligatòries: sense elles l'API no
+arranca), `SERVER_PORT` (per defecte 8080) i `CORS_ORIGENS` (per defecte `*`).
 
 ## Proves
 
@@ -241,9 +251,10 @@ docker compose exec bd createdb -U ribera ribera_proves
 **Atenció:** les proves d’integració eliminen i tornen a crear l’esquema `public` de la base indicada en `BD_PROVES_URL`. No utilitzeu la base de dades de l’aplicació. Si no es defineix aquesta variable, les proves d’integració s’ometen.
 
 ```bash
-# Java: lector CSV (sempre) + importador i API (amb una BD de proves que s'esborra!)
+# Java: lector CSV i API sense BD (sempre) + importador i API (amb una BD de proves que s'esborra!)
 cd api
-BD_PROVES_URL=jdbc:postgresql://localhost:15432/ribera_proves mvn test
+BD_PROVES_URL=jdbc:postgresql://localhost:15432/ribera_proves ./gradlew :app:test
+# PowerShell: $env:BD_PROVES_URL="jdbc:postgresql://localhost:15432/ribera_proves"; .\gradlew.bat :app:test
 
 # Flutter (des de la carpeta api del pas anterior)
 cd ../app
@@ -253,7 +264,8 @@ flutter test
 
 - **Java:** recomptes de `manifest.json`, els conjunts de `comprovacions.json`
   demanats a l'API (filtres combinats), segona càrrega sense duplicats, correcció que no
-  s'esborra, codi erroni amb el camí i rollback, i errors 400/404/500 en JSON.
+  s'esborra, codi erroni amb el camí i rollback, errors 400/404/405 en JSON, 503 quan la BD
+  no respon, `/api/salut` i la documentació OpenAPI.
 - **Flutter:** JSON → entitats (`conversores_test.dart`) i el repositori amb un client HTTP fals
   (`repositorios_test.dart`).
 

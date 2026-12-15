@@ -13,9 +13,9 @@ Ompliu la columna **Responsable** amb qui ho ha fet i enllaceu l'issue o el comm
 | 3 | Importador de consola: lectors CSV, XML i JSON | Importació | Fet | | issue #4 · `importador/Lector*.java` |
 | 4 | Importador repetible (insert o update per codi) i camí de l'error | Importació | Fet | | `ImportadorTest` |
 | 5 | Punts dels centres documentats (`dades/complements`) | Dades | Fet | | `LLEGEIX-ME.md` dels complements |
-| 6 | API: model, repositoris, serveis i controladors | API | Fet | | `api/src/main/java/ribera/` |
+| 6 | API: model, repositoris, serveis i controladors | API | Fet | | `api/app/src/main/java/ribera/` |
 | 7 | API: filtres combinats al servidor | API | Fet | | `ApiTest` (comprovacions.json) |
-| 8 | API: errors 400, 404 i 500 en JSON | API | Fet | | `GestorErrors` · `CONTRACTE.md` |
+| 8 | API: errors 400, 404 i 503 en JSON | API | Fet | | `ErrorsHttp` · `CONTRACTE.md` |
 | 9 | Docker Compose: bd, importador i api | Servidor | Fet | | `docker-compose.yml` |
 | 10 | App: ServeiHttp i Repositori injectats | App | Fet | | `app/lib/data/` · `repositorios_test.dart` |
 | 11 | App: pestanya Centres (mapa, llista, filtre per servei) | App | Fet | | `ui/screens/pantalla_centros.dart` |
@@ -23,10 +23,11 @@ Ompliu la columna **Responsable** amb qui ho ha fet i enllaceu l'issue o el comm
 | 13 | App: assistent Kevin (filtres a l'API, continuar i enrere) | App | Fet | | `ui/screens/pantalla_asistente.dart` |
 | 14 | App: fitxes de centre, servei i entitat | App | Fet | | `ui/screens/ficha_*.dart` |
 | 15 | App: navegació adaptable (barra inferior / rail) | App | Fet | | `main.dart` |
-| 16 | Proves Java i Flutter | Qualitat | Fet | | `mvn test` · `flutter test` |
+| 16 | Proves Java i Flutter | Qualitat | Fet | | `./gradlew :app:test` · `flutter test` |
 | 17 | Documentació: GUIA, C4, UML, contracte | Docs | Fet | | `docs/` |
 | 18 | Demostració en mòbil (emulador Android) | App | **Pendent** | | captura o vídeo |
 | 19 | Memòria tècnica i guió de la defensa actualitzats | Docs | **Pendent** | | |
+| 20 | Migració de l'API de Javalin a Spring Boot (mateix contracte JSON) | API | Fet | | `docs/SPRING.md` |
 
 ## Canvis de prioritat del sprint
 

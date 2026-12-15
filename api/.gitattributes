@@ -1,0 +1,4 @@
+# gradlew s'executa a Linux (Docker): sempre amb finals de línia LF
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
