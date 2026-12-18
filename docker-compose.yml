@@ -52,6 +52,8 @@ services:
       BD_CONTRASENYA: ribera
       # Orígens que poden cridar l'API des del navegador (Flutter web). «*» = qualsevol
       CORS_ORIGENS: "${CORS_ORIGENS:-*}"
+      # Administradors: usuari:contrasenya:ROL[:id], separats per «;». Es lligen del fitxer .env (no es puja a git)
+      RIBERA_ADMINS: "${RIBERA_ADMINS:-}"
     ports:
       - "${PUERTO_API:-8080}:8080"
 

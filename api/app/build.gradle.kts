@@ -13,6 +13,7 @@ dependencies {
     implementation(platform("org.springframework.boot:spring-boot-dependencies:4.2.0"))
     implementation("org.springframework.boot:spring-boot-starter-webmvc")   // controladors REST + Jackson
     implementation("org.springframework.boot:spring-boot-starter-jdbc")     // DataSource (HikariCP)
+    implementation("org.springframework.boot:spring-boot-starter-security") // login i rols
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1") // /v3/api-docs i Swagger UI
     runtimeOnly("org.postgresql:postgresql")
 

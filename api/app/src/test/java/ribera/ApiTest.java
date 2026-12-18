@@ -155,11 +155,11 @@ class ApiTest {
     }
 
     @Test
-    void error405SiNoEsGet() throws Exception {
+    void error401SiEsEscriuSenseSessio() throws Exception {
         HttpRequest post = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/centres"))
                 .POST(HttpRequest.BodyPublishers.noBody()).build();
         HttpResponse<String> r = http.send(post, HttpResponse.BodyHandlers.ofString());
-        assertEquals(405, r.statusCode());
+        assertEquals(401, r.statusCode());
         assertTrue(json.readTree(r.body()).has("error"));
     }
 
