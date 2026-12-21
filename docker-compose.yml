@@ -1,8 +1,8 @@
 # Connectant la Ribera · servidor
 #   docker compose up -d --build
-# 1. bd: PostgreSQL crea les taules la primera vegada (bd/01-esquema.sql).
+# 1. bd: PostgreSQL crea les taules la primera vegada (bd/01, 02 i 03).
 # 2. importador: aplicació de consola Java que carrega dades/ i s'acaba.
-#    Es pot repetir: la segona vegada actualitza i no duplica res.
+#    Si el paquet ja està carregat no toca res (es conserven els canvis de l'administració).
 # 3. api: Spring Boot. Arranca quan l'importador ha acabat i escolta al port 8080.
 #    Comprovació ràpida: http://localhost:8080/api/salut · documentació: /swagger-ui.html
 services:
@@ -52,6 +52,15 @@ services:
       BD_CONTRASENYA: ribera
       # Orígens que poden cridar l'API des del navegador (Flutter web). «*» = qualsevol
       CORS_ORIGENS: "${CORS_ORIGENS:-*}"
+      # Administració (vegeu docs/ADMINISTRACIO.md). Canvieu-les fora de classe!
+      JWT_SECRET: "${JWT_SECRET:-canvieu-aquesta-clau-de-classe-de-32-caracters}"
+      ADMIN_CORREU: "${ADMIN_CORREU:-admin@ribera.local}"
+      ADMIN_CONTRASENYA: "${ADMIN_CONTRASENYA:-admin1234}"
+      # Un usuari de prova de cada rol (ajuntament@, entitat@, persona@ribera.local)
+      USUARIS_DEMO: "${USUARIS_DEMO:-true}"
+      USUARIS_DEMO_CONTRASENYA: "${USUARIS_DEMO_CONTRASENYA:-ribera1234}"
+      # Centre de prova (placeholder) i vacants de prova
+      DADES_DEMO: "${DADES_DEMO:-true}"
     ports:
       - "${PUERTO_API:-8080}:8080"
 

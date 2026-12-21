@@ -12,11 +12,14 @@ class Entidad {
   final String? sector;
   final String? direccion;
   final Referencia? municipio;
+  final String? codigoPostal;
   // Solo en la ficha
   final List<Contacto> contactos;
   final List<Horario> horarios;
   final List<Referencia> servicios;
   final List<Referencia> centros;
+  /// Solo cuenta en la administración.
+  final bool activo;
 
   Entidad({
     required this.id,
@@ -25,9 +28,11 @@ class Entidad {
     this.sector,
     this.direccion,
     this.municipio,
+    this.codigoPostal,
     this.contactos = const [],
     this.horarios = const [],
     this.servicios = const [],
     this.centros = const [],
+    this.activo = true,
   });
 }

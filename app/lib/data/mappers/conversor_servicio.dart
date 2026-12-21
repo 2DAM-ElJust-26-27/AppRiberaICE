@@ -24,6 +24,7 @@ class ConversorServicio {
       contactos: listaDesdeJson(json['contactes'], ConversorContacto.desdeJson),
       horarios: listaDesdeJson(json['horaris'], ConversorHorario.desdeJson),
       prestaciones: listaDesdeJson(json['prestacions'], ConversorPrestacion.desdeJson),
+      activo: json['actiu'] ?? true,
     );
   }
 }

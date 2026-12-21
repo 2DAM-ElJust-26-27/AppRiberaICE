@@ -14,5 +14,8 @@ class ErrorApi implements ErrorRepositorio {
   bool get sinConexion => codigo == null;
 
   @override
+  bool get sesionCaducada => codigo == 401;
+
+  @override
   String toString() => mensaje;
 }

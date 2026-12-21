@@ -154,7 +154,7 @@ Cap classe fa `new` d'una altra capa: Spring crea un objecte de cada `@RestContr
 | `MethodArgumentTypeMismatchException` (`/api/centres/abc`, `?municipi=Cullera`) | 400 |
 | `NoTrobatException` | 404 |
 | `NoResourceFoundException` (ruta que no existeix) | 404 |
-| `HttpRequestMethodNotSupportedException` (POST, PUT...) | 405 |
+| `HttpRequestMethodNotSupportedException` (mètode que la ruta no té) | 405 |
 | `SQLException`, `DataAccessException` (la BD no respon) | 503 |
 | qualsevol altra | 500 |
 
@@ -243,7 +243,11 @@ docker compose start bd
 
 I l'app Flutter, sense cap canvi: `cd app && flutter run -d chrome`.
 
-## Evolució (fora d'aquest sprint)
+## Evolució
+
+Ja feta: administració amb Spring Security i tokens JWT (vegeu [ADMINISTRACIO.md](ADMINISTRACIO.md)).
+
+## Evolució (abans d'afegir l'administració)
 
 L'API només consulta dades públiques, per això no té autenticació. Quan hi haja part
 d'administració (crear o modificar centres), el pas següent seria afegir Spring Security per

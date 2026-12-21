@@ -18,11 +18,13 @@ class ConversorCentro {
       gestor: referenciaOpcional(json['gestor']),
       direccion: json['adreca'],
       municipio: referenciaOpcional(json['municipi']),
+      codigoPostal: json['codiPostal'],
       latitud: (json['latitud'] as num?)?.toDouble(),
       longitud: (json['longitud'] as num?)?.toDouble(),
       contactos: listaDesdeJson(json['contactes'], ConversorContacto.desdeJson),
       horarios: listaDesdeJson(json['horaris'], ConversorHorario.desdeJson),
       servicios: listaDesdeJson(json['serveis'], ConversorReferencia.desdeJson),
+      activo: json['actiu'] ?? true,
     );
   }
 }

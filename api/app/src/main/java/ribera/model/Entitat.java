@@ -18,12 +18,20 @@ public record Entitat(
         List<Contacte> contactes,
         List<Horari> horaris,
         List<Referencia> serveis,
-        List<Referencia> centres) {
+        List<Referencia> centres,
+        /** Només a l'administració (a la consulta pública val null i no ix al JSON). */
+        Boolean actiu) {
 
     /** La mateixa entitat amb les dades de la fitxa afegides. */
     public Entitat ambDetall(List<Contacte> contactes, List<Horari> horaris,
                              List<Referencia> serveis, List<Referencia> centres) {
         return new Entitat(id, codi, nom, formaJuridica, sector, adreca, municipi, codiPostal,
-                contactes, horaris, serveis, centres);
+                contactes, horaris, serveis, centres, actiu);
+    }
+
+    /** La mateixa entitat amb l'estat (per a l'administració). */
+    public Entitat ambActiu(Boolean actiu) {
+        return new Entitat(id, codi, nom, formaJuridica, sector, adreca, municipi, codiPostal,
+                contactes, horaris, serveis, centres, actiu);
     }
 }

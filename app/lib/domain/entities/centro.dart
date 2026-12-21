@@ -13,12 +13,15 @@ class Centro {
   final Referencia? gestor;
   final String? direccion;
   final Referencia? municipio;
+  final String? codigoPostal;
   final double? latitud;
   final double? longitud;
   // Solo en la ficha
   final List<Contacto> contactos;
   final List<Horario> horarios;
   final List<Referencia> servicios;
+  /// Solo cuenta en la administración: un centro desactivado no sale en la consulta.
+  final bool activo;
 
   Centro({
     required this.id,
@@ -28,11 +31,13 @@ class Centro {
     this.gestor,
     this.direccion,
     this.municipio,
+    this.codigoPostal,
     this.latitud,
     this.longitud,
     this.contactos = const [],
     this.horarios = const [],
     this.servicios = const [],
+    this.activo = true,
   });
 
   /// Solo aparece en el mapa si tiene las dos coordenadas.

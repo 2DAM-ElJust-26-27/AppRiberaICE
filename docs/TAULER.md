@@ -28,6 +28,11 @@ Ompliu la columna **Responsable** amb qui ho ha fet i enllaceu l'issue o el comm
 | 18 | Demostració en mòbil (emulador Android) | App | **Pendent** | | captura o vídeo |
 | 19 | Memòria tècnica i guió de la defensa actualitzats | Docs | **Pendent** | | |
 | 20 | Migració de l'API de Javalin a Spring Boot (mateix contracte JSON) | API | Fet | | `docs/SPRING.md` |
+| 21 | Taula d'usuaris i rols (sense tocar les taules existents) | BD | Fet | | `bd/02-usuaris.sql` |
+| 22 | API: login JWT, rutes d'administració protegides per rol i àmbit | API | Fet | | `docs/ADMINISTRACIO.md` · `AdminTest` |
+| 23 | App: compte i pantalles d'administració protegides per rol | App | Fet | | `lib/ui/sesion` · `lib/ui/screens/admin` |
+| 24 | Activar/desactivar centres, serveis, entitats i vacants | API · App | Fet | | `bd/03-vacants-i-activacio.sql` |
+| 25 | Vacants d'ocupació: publicació (ajuntament, entitat) i Kevin per a buscadors | API · App | Fet | | `docs/ADMINISTRACIO.md` |
 
 ## Canvis de prioritat del sprint
 

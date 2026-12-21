@@ -1,30 +1,78 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// Pantallas protegidas por rol, sin API ni Docker: la sesión se pone a mano.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:connectant_ribera/main.dart';
+import 'package:connectant_ribera/domain/entities/referencia.dart';
+import 'package:connectant_ribera/domain/entities/rol.dart';
+import 'package:connectant_ribera/domain/entities/sesion.dart';
+import 'package:connectant_ribera/domain/entities/usuario.dart';
+import 'package:connectant_ribera/domain/repositories/repositorio_cuenta.dart';
+import 'package:connectant_ribera/ui/l10n/textos.dart';
+import 'package:connectant_ribera/ui/sesion/gestor_sesion.dart';
+import 'package:connectant_ribera/ui/sesion/pantalla_protegida.dart';
+import 'package:connectant_ribera/ui/sesion/permisos.dart';
+
+/// Cuenta falsa: «entrar» siempre devuelve un admin de ayuntamiento.
+class _CuentaFalsa implements RepositorioCuenta {
+  @override
+  Future<Sesion> iniciarSesion(String correo, String contrasena) async => _sesion(Rol.adminAyuntamiento);
+  @override
+  Future<Sesion> registrarse(String nombre, String correo, String contrasena) async =>
+      _sesion(Rol.buscadorOcupacion);
+  @override
+  Future<Usuario> yo(String token) async => _sesion(Rol.adminAyuntamiento).usuario;
+  @override
+  Future<void> cambiarContrasena(String token, String actual, String nueva) async {}
+}
+
+Sesion _sesion(Rol rol) => Sesion('token', Usuario(id: 1, nombre: 'Prova', correo: 'prova@ribera.local', rol: rol,
+  municipio: rol == Rol.adminAyuntamiento ? const Referencia(47, 'Sueca') : null));
+
+/// La pantalla de centros de administración, sustituida por un texto.
+Widget _app(GestorSesion sesion) => MaterialApp(
+  locale: const Locale('ca'),
+  supportedLocales: Textos.idiomas,
+  localizationsDelegates: const [Textos.delegado, ...GlobalMaterialLocalizations.delegates],
+  home: PantallaProtegida(sesion: sesion, roles: rolesCentros,
+    construir: (context, usuario) => Text('Centres de ${usuario.municipio!.nombre}')),
+);
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Sin sesión pide iniciar sesión y, al entrar, muestra la pantalla', (tester) async {
+    final sesion = GestorSesion(_CuentaFalsa());
+    await tester.pumpWidget(_app(sesion));
+    await tester.pumpAndSettle();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Iniciar sessió'), findsOneWidget);
+    expect(find.text('Centres de Sueca'), findsNothing);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    await tester.enterText(find.byType(TextFormField).at(0), 'ajuntament@ribera.local');
+    await tester.enterText(find.byType(TextFormField).at(1), 'ribera1234');
+    await tester.tap(find.text('Entrar'));
+    await tester.pumpAndSettle();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Centres de Sueca'), findsOneWidget);
+  });
+
+  testWidgets('Un buscador de empleo no entra en la administración', (tester) async {
+    final sesion = GestorSesion(_CuentaFalsa())..actual.value = _sesion(Rol.buscadorOcupacion);
+    await tester.pumpWidget(_app(sesion));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sense permís'), findsOneWidget);
+    expect(find.text('Centres de Sueca'), findsNothing);
+  });
+
+  testWidgets('Al cerrar la sesión vuelve a pedirla', (tester) async {
+    final sesion = GestorSesion(_CuentaFalsa())..actual.value = _sesion(Rol.adminAyuntamiento);
+    await tester.pumpWidget(_app(sesion));
+    await tester.pumpAndSettle();
+    expect(find.text('Centres de Sueca'), findsOneWidget);
+
+    sesion.salir();
+    await tester.pumpAndSettle();
+    expect(find.text('Iniciar sessió'), findsOneWidget);
   });
 }

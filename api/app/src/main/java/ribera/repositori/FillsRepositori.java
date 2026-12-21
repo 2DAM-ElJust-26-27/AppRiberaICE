@@ -47,7 +47,7 @@ public class FillsRepositori {
         return Jdbc.llista(c, """
                 SELECT h.tipus, h.descripcio FROM horari h
                   JOIN prestacio p ON p.id = h.prestacio_id
-                 WHERE p.servei_id = ? ORDER BY h.ordre, h.id""",
+                 WHERE p.servei_id = ? AND actiu('entitat', p.entitat_id) ORDER BY h.ordre, h.id""",
                 rs -> new Horari(rs.getString("tipus"), rs.getString("descripcio")), serveiId);
     }
 }

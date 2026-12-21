@@ -17,10 +17,12 @@ class ConversorEntidad {
       sector: json['sector'],
       direccion: json['adreca'],
       municipio: referenciaOpcional(json['municipi']),
+      codigoPostal: json['codiPostal'],
       contactos: listaDesdeJson(json['contactes'], ConversorContacto.desdeJson),
       horarios: listaDesdeJson(json['horaris'], ConversorHorario.desdeJson),
       servicios: listaDesdeJson(json['serveis'], ConversorReferencia.desdeJson),
       centros: listaDesdeJson(json['centres'], ConversorReferencia.desdeJson),
+      activo: json['actiu'] ?? true,
     );
   }
 }

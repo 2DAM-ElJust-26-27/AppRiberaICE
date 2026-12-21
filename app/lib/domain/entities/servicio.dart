@@ -21,6 +21,8 @@ class Servicio {
   final List<Contacto> contactos;
   final List<Horario> horarios;
   final List<Prestacion> prestaciones;
+  /// Solo cuenta en la administración.
+  final bool activo;
 
   Servicio({
     required this.id,
@@ -35,6 +37,7 @@ class Servicio {
     this.contactos = const [],
     this.horarios = const [],
     this.prestaciones = const [],
+    this.activo = true,
   });
 
   /// Indica si el servicio se presta en algún centro conocido.

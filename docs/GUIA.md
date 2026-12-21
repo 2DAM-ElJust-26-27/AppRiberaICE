@@ -9,6 +9,7 @@ Documents relacionats:
 [model de dades (E/R amb cardinalitats)](MODEL-DADES.md) ·
 [contracte de l'API](CONTRACTE.md) ·
 [migració a Spring Boot](SPRING.md) ·
+[administració per rols](ADMINISTRACIO.md) ·
 [tauler del sprint](TAULER.md)
 
 ## Estructura

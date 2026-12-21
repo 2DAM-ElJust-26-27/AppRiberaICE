@@ -20,16 +20,18 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Aplicació de consola que carrega els fitxers del Sprint 1. És independent de l'API (Javalin):
+ * Aplicació de consola que carrega els fitxers del Sprint 1. És independent de l'API (no arranca Spring):
  *
- *   java -cp api.jar ribera.importador.Importador ../dades/sprint-1 ../dades/complements
+ *   java -Dloader.main=ribera.importador.Importador -cp api.jar \
+ *        org.springframework.boot.loader.launch.PropertiesLauncher ../dades/sprint-1 ../dades/complements [--torna-a-carregar]
  *
  * Està separada en tres parts:
  *   - Lectors (LectorCsv, LectorXml, LectorJson): fitxer → entitats del model (les mateixes que l'API).
  *   - Importador (aquesta classe): l'ordre de càrrega, els codis → id i la transacció.
  *   - ImportacioRepositori: l'SQL.
  *
- * Es pot executar tantes vegades com calga: la segona vegada actualitza en lloc de duplicar.
+ * Si la mateixa versió del paquet ja està carregada, no fa res (els canvis de l'administració es conserven).
+ * Amb --torna-a-carregar actualitza en lloc de duplicar.
  * Tot va en una transacció: si un fitxer té un error, no es guarda res i es pot tornar a provar.
  */
 public class Importador {
@@ -52,12 +54,24 @@ public class Importador {
     private int nous = 0;
     private int actualitzats = 0;
 
+    /** Paràmetre per a tornar a carregar el paquet encara que ja estiga carregat. */
+    public static final String TORNA_A_CARREGAR = "--torna-a-carregar";
+
     public static void main(String[] args) throws Exception {
-        Path dades = Path.of(args.length > 0 ? args[0] : "../dades/sprint-1");
-        Path complements = Path.of(args.length > 1 ? args[1] : "../dades/complements");
+        boolean forcat = List.of(args).contains(TORNA_A_CARREGAR);
+        List<String> camins = List.of(args).stream().filter(a -> !a.startsWith("--")).toList();
+        Path dades = Path.of(camins.size() > 0 ? camins.get(0) : "../dades/sprint-1");
+        Path complements = Path.of(camins.size() > 1 ? camins.get(1) : "../dades/complements");
 
         // L'importador no arranca Spring: obri una connexió JDBC normal amb les mateixes variables que l'API
         try (Connection c = DriverManager.getConnection(entorn("BD_URL"), entorn("BD_USUARI"), entorn("BD_CONTRASENYA"))) {
+            // Docker l'executa a cada arrancada. Si aquesta versió del paquet ja està carregada, no la
+            // tornem a aplicar: així no es perden els canvis fets des de l'administració.
+            if (!forcat && new ImportacioRepositori(c).versioCarregada(PAQUET) == VERSIO) {
+                System.out.println("El paquet " + PAQUET + " (versió " + VERSIO + ") ja està carregat: no es toca res. "
+                        + "Per a tornar-lo a carregar: " + TORNA_A_CARREGAR);
+                return;
+            }
             Importador importador = new Importador(c, dades, complements);
             importador.importa();
             System.out.println(importador.resum());

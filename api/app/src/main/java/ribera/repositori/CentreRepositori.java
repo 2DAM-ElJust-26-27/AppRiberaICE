@@ -5,6 +5,7 @@ import org.springframework.stereotype.Repository;
 import ribera.model.Centre;
 import ribera.model.Filtre;
 import ribera.model.Referencia;
+import ribera.model.peticio.CentreDades;
 
 import java.sql.ResultSet;
 import java.sql.Connection;
@@ -25,7 +26,8 @@ public class CentreRepositori {
                    tc.id AS tipus_id, tc.nom AS tipus_nom,
                    m.id  AS municipi_id, m.nom AS municipi_nom,
                    t.id  AS titular_id, t.nom AS titular_nom,
-                   g.id  AS gestor_id, g.nom AS gestor_nom
+                   g.id  AS gestor_id, g.nom AS gestor_nom,
+                   actiu('centre', c.id) AS actiu
               FROM centre c
               LEFT JOIN tipus_centre tc ON tc.id = c.tipus_centre_id
               LEFT JOIN municipi m ON m.id = c.municipi_id
@@ -38,7 +40,15 @@ public class CentreRepositori {
      * Servei i col·lectiu es comproven per la mateixa prestació: centre ← prestacio_centre → prestacio → servei.
      */
     public List<Centre> tots(Connection c, Filtre f) throws SQLException {
+        return tots(c, f, false);
+    }
+
+    /** Com tots(), però amb inactius = true torna també els desactivats (per a l'administració). */
+    public List<Centre> tots(Connection c, Filtre f, boolean inactius) throws SQLException {
         StringBuilder sql = new StringBuilder(SELECT_CENTRE).append(" WHERE TRUE");
+        if (!inactius) {
+            sql.append(" AND actiu('centre', c.id)");
+        }
         List<Object> parametres = new ArrayList<>();
 
         if (f.municipiId() != null) {
@@ -55,7 +65,7 @@ public class CentreRepositori {
                                    FROM prestacio_centre pc
                                    JOIN prestacio p ON p.id = pc.prestacio_id
                                    LEFT JOIN servei_collectiu sc ON sc.servei_id = p.servei_id
-                                  WHERE pc.centre_id = c.id""");
+                                  WHERE pc.centre_id = c.id AND actiu('servei', p.servei_id)""");
             if (f.serveiId() != null) {
                 sql.append(" AND p.servei_id = ?");
                 parametres.add(f.serveiId());
@@ -67,12 +77,18 @@ public class CentreRepositori {
             sql.append(")");
         }
         sql.append(" ORDER BY c.nom");
-        return Jdbc.llista(c, sql.toString(), CentreRepositori::centre, parametres.toArray());
+        return Jdbc.llista(c, sql.toString(), inactius ? CentreRepositori::centreAdmin : CentreRepositori::centre,
+                parametres.toArray());
     }
 
-    /** Un centre o null si no existeix. */
+    /** Un centre actiu o null si no existeix (o està desactivat). */
     public Centre perId(Connection c, long id) throws SQLException {
-        return Jdbc.una(c, SELECT_CENTRE + " WHERE c.id = ?", CentreRepositori::centre, id);
+        return Jdbc.una(c, SELECT_CENTRE + " WHERE c.id = ? AND actiu('centre', c.id)", CentreRepositori::centre, id);
+    }
+
+    /** Un centre encara que estiga desactivat, amb el seu estat (per a l'administració). */
+    public Centre perIdAdmin(Connection c, long id) throws SQLException {
+        return Jdbc.una(c, SELECT_CENTRE + " WHERE c.id = ?", CentreRepositori::centreAdmin, id);
     }
 
     /** Serveis que es fan al centre (a través de les prestacions). */
@@ -82,7 +98,7 @@ public class CentreRepositori {
                   FROM servei s
                   JOIN prestacio p ON p.servei_id = s.id
                   JOIN prestacio_centre pc ON pc.prestacio_id = p.id
-                 WHERE pc.centre_id = ?
+                 WHERE pc.centre_id = ? AND actiu('servei', s.id)
                  ORDER BY s.nom""",
                 rs -> Referencia.perId(rs.getLong("id"), rs.getString("nom")),
                 centreId);
@@ -103,6 +119,50 @@ public class CentreRepositori {
                 decimal(rs, "latitud"),
                 decimal(rs, "longitud"),
                 rs.getString("precisio_punt"),
-                null, null, null);
+                null, null, null, null);
+    }
+
+    /** Com centre(), però amb l'estat actiu/desactivat. */
+    private static Centre centreAdmin(ResultSet rs) throws SQLException {
+        return centre(rs).ambActiu(rs.getBoolean("actiu"));
+    }
+
+    // ------------------------------------------------------------------ administració
+
+    /** Centres que té (titular) o gestiona una entitat. */
+    public List<Centre> delEntitat(Connection c, long entitatId) throws SQLException {
+        return Jdbc.llista(c, SELECT_CENTRE + " WHERE c.titular_id = ? OR c.gestor_id = ? ORDER BY c.nom",
+                CentreRepositori::centreAdmin, entitatId, entitatId);
+    }
+
+    public long insereix(Connection c, CentreDades d) throws SQLException {
+        return Jdbc.una(c, """
+                INSERT INTO centre (nom, tipus_centre_id, titular_id, gestor_id, adreca, municipi_id,
+                                    codi_postal, latitud, longitud, precisio_punt)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""",
+                rs -> rs.getLong(1), d.nom(), d.tipusId(), d.titularId(), d.gestorId(), d.adreca(),
+                d.municipiId(), d.codiPostal(), d.latitud(), d.longitud(), d.latitud() == null ? null : "manual");
+    }
+
+    /** Substituïx totes les dades editables (un camp null el deixa buit). */
+    public void actualitza(Connection c, long id, CentreDades d) throws SQLException {
+        Jdbc.executa(c, """
+                UPDATE centre SET nom = ?, tipus_centre_id = ?, titular_id = ?, gestor_id = ?, adreca = ?,
+                       municipi_id = ?, codi_postal = ?, latitud = ?, longitud = ?,
+                       precisio_punt = CASE WHEN ?::numeric IS NULL THEN NULL
+                                            WHEN latitud IS DISTINCT FROM ?::numeric
+                                              OR longitud IS DISTINCT FROM ?::numeric THEN 'manual'
+                                            ELSE precisio_punt END
+                 WHERE id = ?""",
+                d.nom(), d.tipusId(), d.titularId(), d.gestorId(), d.adreca(), d.municipiId(), d.codiPostal(),
+                d.latitud(), d.longitud(), d.latitud(), d.latitud(), d.longitud(), id);
+    }
+
+    /** Esborra el centre i el trau de les prestacions (contactes i horaris s'esborren en cascada). */
+    public int esborra(Connection c, long id) throws SQLException {
+        Jdbc.executa(c, "DELETE FROM prestacio_centre WHERE centre_id = ?", id);
+        Jdbc.oblidaImportacio(c, "centre", id);
+        Jdbc.activa(c, "centre", id, true);
+        return Jdbc.executa(c, "DELETE FROM centre WHERE id = ?", id);
     }
 }

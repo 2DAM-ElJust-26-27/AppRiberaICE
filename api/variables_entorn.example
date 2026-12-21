@@ -7,3 +7,10 @@ BD_USUARI=ribera
 BD_CONTRASENYA=ribera
 SERVER_PORT=8080
 CORS_ORIGENS=*
+# Administració
+JWT_SECRET=canvieu-aquesta-clau-de-classe-de-32-caracters
+ADMIN_CORREU=admin@ribera.local
+ADMIN_CONTRASENYA=admin1234
+USUARIS_DEMO=true
+USUARIS_DEMO_CONTRASENYA=ribera1234
+DADES_DEMO=true

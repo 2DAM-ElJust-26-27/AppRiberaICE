@@ -20,6 +20,11 @@ import 'package:connectant_ribera/ui/widgets/common/pildora_flotante.dart';
 import 'package:connectant_ribera/ui/widgets/common/titulo_lista.dart';
 import 'package:connectant_ribera/ui/widgets/asistente/barra_kevin.dart';
 import 'package:connectant_ribera/ui/widgets/asistente/panel_kevin.dart';
+import 'package:connectant_ribera/ui/widgets/asistente/panel_vacantes.dart';
+import 'package:connectant_ribera/domain/entities/sesion.dart';
+import 'package:connectant_ribera/domain/repositories/repositorio_vacantes.dart';
+import 'package:connectant_ribera/ui/sesion/gestor_sesion.dart';
+import 'package:connectant_ribera/ui/sesion/permisos.dart';
 import 'package:connectant_ribera/ui/widgets/centros/lista_centros.dart';
 import 'package:connectant_ribera/ui/widgets/centros/mapa_centros.dart';
 import 'package:connectant_ribera/ui/widgets/centros/tarjeta_centro.dart';
@@ -30,8 +35,15 @@ class PantallaCentros extends StatefulWidget {
   final RepositorioServicios repositorioServicios;
   final void Function(BuildContext, int) abrirCentro;
   final void Function(BuildContext, int) abrirServicio;
+  /// Botón de la cuenta que se pone en la barra de arriba.
+  final Widget? botonCuenta;
+  /// Sesión y vacantes: con un buscador de empleo con sesión, Kevin también busca vacantes.
+  final GestorSesion? sesion;
+  final RepositorioVacantes? repositorioVacantes;
+  final void Function(BuildContext, int)? abrirVacante;
   const PantallaCentros({super.key, required this.repositorioCentros,
-    required this.repositorioServicios, required this.abrirCentro, required this.abrirServicio});
+    required this.repositorioServicios, required this.abrirCentro, required this.abrirServicio,
+    this.botonCuenta, this.sesion, this.repositorioVacantes, this.abrirVacante});
   @override
   State<PantallaCentros> createState() => _PantallaCentrosState();
 }
@@ -45,6 +57,7 @@ class _PantallaCentrosState extends State<PantallaCentros> {
   bool _kevinAbierto = false;
   bool _verLista = false;
   bool _mapaBaseFalla = false;
+  bool _buscarVacantes = false; // solo para buscadores de empleo con sesión
 
   late Future<List<Centro>> _centros = _pedirCentros();
   late Future<List<Servicio>> _candidatos = _pedirServicios();
@@ -121,6 +134,7 @@ class _PantallaCentrosState extends State<PantallaCentros> {
     alAbrir: () => setState(() => _kevinAbierto = !_kevinAbierto),
     alQuitarFiltros: _reiniciar,
     desplegado: _kevinAbierto ? _panel() : null,
+    botonCuenta: widget.botonCuenta,
   );
 
   /// Botón «N centros sin ubicación»: los que no salen en el mapa siguen accesibles.
@@ -137,7 +151,38 @@ class _PantallaCentrosState extends State<PantallaCentros> {
       onPressed: () => mostrarCentrosSinUbicacion(context, sin, _abrirCentro)));
   });
 
-  Widget _panel() => PanelKevin(
+  /// Panel de Kevin. Si hay un buscador de empleo con sesión, arriba se elige
+  /// «Serveis» o «Vacants»; para el resto, Kevin es el de siempre.
+  Widget _panel() {
+    final sesion = widget.sesion;
+    final vacantes = widget.repositorioVacantes;
+    final abrirVacante = widget.abrirVacante;
+    if (sesion == null || vacantes == null || abrirVacante == null) return _panelServicios();
+    return ValueListenableBuilder<Sesion?>(valueListenable: sesion.actual, builder: (context, actual, _) {
+      final buscador = actual != null && rolesBuscarVacantes.contains(actual.usuario.rol);
+      if (!buscador) return _panelServicios();
+      final altoMaximo = MediaQuery.sizeOf(context).height * 0.85 - 60;
+      return ConstrainedBox(constraints: BoxConstraints(maxHeight: altoMaximo), child: Column(
+        mainAxisSize: MainAxisSize.min, children: [
+          Padding(padding: const EdgeInsets.fromLTRB(14, 10, 14, 0), child: SizedBox(width: double.infinity,
+            child: SegmentedButton<bool>(
+              segments: [
+                ButtonSegment(value: false, icon: const Icon(Icons.volunteer_activism_outlined),
+                  label: Text(tr(context, 'servicios'))),
+                ButtonSegment(value: true, icon: const Icon(Icons.work_outline),
+                  label: Text(tr(context, 'vacantes'))),
+              ],
+              selected: {_buscarVacantes},
+              onSelectionChanged: (seleccion) => setState(() => _buscarVacantes = seleccion.first),
+            ))),
+          Flexible(child: _buscarVacantes
+            ? PanelVacantes(repositorio: vacantes, alAbrirVacante: (id) => abrirVacante(context, id))
+            : _panelServicios()),
+        ]));
+    });
+  }
+
+  Widget _panelServicios() => PanelKevin(
     candidatos: _candidatos, respuestas: _respuestas, paso: _paso,
     verResultados: _verResultados, verTodas: _verTodas,
     alResponder: _responder, alRetroceder: _retroceder,

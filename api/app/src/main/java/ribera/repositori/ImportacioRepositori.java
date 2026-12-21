@@ -47,6 +47,14 @@ public class ImportacioRepositori {
                 RETURNING id""", nom, versio);
     }
 
+    /** Versió del paquet que hi ha carregada, o -1 si encara no s'ha carregat mai. */
+    public int versioCarregada(String nom) throws SQLException {
+        try (PreparedStatement ps = prepara("SELECT versio FROM font_importacio WHERE nom = ?", nom);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getInt(1) : -1;
+        }
+    }
+
     /** Id que va rebre un codi en una càrrega anterior, o null si és nou. */
     public Long idDelCodi(String tipus, String codi) throws SQLException {
         try (PreparedStatement ps = prepara("""

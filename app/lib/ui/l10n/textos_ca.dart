@@ -1,6 +1,8 @@
 /// Diccionario de textos de interfaz en valenciano.
 library;
 
+import 'package:connectant_ribera/ui/l10n/textos_admin_ca.dart';
+
 const Map<String, String> textosCa = {
   "centros": "Centres",
   "servicios": "Serveis",
@@ -84,4 +86,6 @@ const Map<String, String> textosCa = {
   "quitarFiltros": "Llevar els filtres",
   "abrirKevin": "Obrir l'assistent Kevin",
   "cerrarKevin": "Amagar l'assistent",
+  // Cuenta y administración
+  ...textosAdminCa,
 };

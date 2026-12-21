@@ -38,7 +38,7 @@ public class LectorJson {
                     numero(n, "latitud"),
                     numero(n, "longitud"),
                     text(n, "precisio_punt"),
-                    contactes(n), horaris(n), null));
+                    contactes(n), horaris(n), null, null));
         }
         return resultat;
     }
@@ -74,7 +74,7 @@ public class LectorJson {
                     text(n, "cobertura"),
                     text(n, "observacions"),
                     collectius, null, null,
-                    contactes(n), null, prestacions));
+                    contactes(n), null, prestacions, null));
         }
         return resultat;
     }

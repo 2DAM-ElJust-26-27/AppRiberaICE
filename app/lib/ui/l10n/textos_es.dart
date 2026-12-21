@@ -1,6 +1,8 @@
 /// Diccionario de textos de interfaz en castellano.
 library;
 
+import 'package:connectant_ribera/ui/l10n/textos_admin_es.dart';
+
 const Map<String, String> textosEs = {
   "centros": "Centros",
   "servicios": "Servicios",
@@ -84,4 +86,6 @@ const Map<String, String> textosEs = {
   "quitarFiltros": "Quitar los filtros",
   "abrirKevin": "Abrir el asistente Kevin",
   "cerrarKevin": "Ocultar el asistente",
+  // Cuenta y administración
+  ...textosAdminEs,
 };

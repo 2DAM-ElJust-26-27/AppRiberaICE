@@ -36,6 +36,37 @@ class ServicioHttp {
     return jsonDecode(cuerpo);
   }
 
+  /// POST, PUT o DELETE con cuerpo JSON y, si hay sesión, la cabecera Authorization.
+  /// Devuelve el JSON de la respuesta (null si la API responde 204 sin cuerpo).
+  Future<dynamic> enviar(String metodo, String ruta, {Object? cuerpo, String? token}) async {
+    final peticion = http.Request(metodo, Uri.parse('$urlBase$ruta'));
+    if (token != null) peticion.headers['Authorization'] = 'Bearer $token';
+    if (cuerpo != null) {
+      peticion.headers['Content-Type'] = 'application/json';
+      peticion.body = jsonEncode(cuerpo);
+    }
+    return _respuesta(() async => http.Response.fromStream(await cliente.send(peticion)));
+  }
+
+  /// GET con token (rutas de administración).
+  Future<dynamic> getConToken(String ruta, String? token) => _respuesta(() => cliente.get(
+    Uri.parse('$urlBase$ruta'), headers: {if (token != null) 'Authorization': 'Bearer $token'}));
+
+  /// Ejecuta la petición y convierte los códigos de error en ErrorApi.
+  Future<dynamic> _respuesta(Future<http.Response> Function() hacer) async {
+    final http.Response respuesta;
+    try {
+      respuesta = await hacer();
+    } catch (e) {
+      throw const ErrorApi(null, 'No s\'ha pogut connectar amb l\'API. Està arrancat Docker?');
+    }
+    final cuerpo = utf8.decode(respuesta.bodyBytes);
+    if (respuesta.statusCode < 200 || respuesta.statusCode > 299) {
+      throw ErrorApi(respuesta.statusCode, _mensajeError(cuerpo, respuesta.statusCode));
+    }
+    return cuerpo.isEmpty ? null : jsonDecode(cuerpo);
+  }
+
   /// Extrae el mensaje del servidor o devuelve el código HTTP.
   String _mensajeError(String cuerpo, int codigo) {
     try {

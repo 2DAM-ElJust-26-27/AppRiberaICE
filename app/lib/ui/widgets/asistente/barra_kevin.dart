@@ -1,6 +1,6 @@
 /// Barra flotante de arriba: abre el asistente Kevin y resume las respuestas dadas.
 /// Al abrirla, la propia barra crece hacia abajo y dentro aparecen las preguntas.
-/// El botón de accesibilidad sigue a la derecha.
+/// Los botones de la cuenta y de accesibilidad siguen a la derecha.
 library;
 
 import 'package:flutter/material.dart';
@@ -19,8 +19,10 @@ class BarraKevin extends StatelessWidget {
   final bool flotante;
   /// Lo que aparece dentro de la barra al desplegarla (las preguntas de Kevin).
   final Widget? desplegado;
+  /// Botón de la cuenta (iniciar sesión, administración), a la izquierda del de accesibilidad.
+  final Widget? botonCuenta;
   const BarraKevin({super.key, required this.resumen, required this.abierto, required this.alAbrir,
-    required this.alQuitarFiltros, this.flotante = true, this.desplegado});
+    required this.alQuitarFiltros, this.flotante = true, this.desplegado, this.botonCuenta});
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +94,7 @@ class BarraKevin extends StatelessWidget {
               onPressed: alQuitarFiltros),
           Container(width: 1, height: 28, color: esquema.outlineVariant,
             margin: const EdgeInsets.symmetric(horizontal: 4)),
+          if (botonCuenta != null) ...[botonCuenta!, const SizedBox(width: 6)],
           const BotonAccesibilidad(),
           const SizedBox(width: 6),
         ]);

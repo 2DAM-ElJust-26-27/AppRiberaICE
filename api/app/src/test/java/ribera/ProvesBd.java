@@ -31,6 +31,8 @@ public final class ProvesBd {
         try (Connection c = bd.connecta()) {
             c.createStatement().execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
             c.createStatement().execute(Files.readString(Path.of("../bd/01-esquema.sql")));
+            c.createStatement().execute(Files.readString(Path.of("../bd/02-usuaris.sql")));
+            c.createStatement().execute(Files.readString(Path.of("../bd/03-vacants-i-activacio.sql")));
         }
         return bd;
     }

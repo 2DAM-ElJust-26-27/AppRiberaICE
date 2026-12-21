@@ -47,7 +47,7 @@ public class LectorCsv {
         for (Map<String, String> fila : llegeix(fitxer)) {
             resultat.add(new Centre(null, fila.get("codi"), null, null, null, null, null, null, null,
                     Double.valueOf(fila.get("latitud")), Double.valueOf(fila.get("longitud")),
-                    fila.get("precisio_punt"), null, null, null));
+                    fila.get("precisio_punt"), null, null, null, null));
         }
         return resultat;
     }

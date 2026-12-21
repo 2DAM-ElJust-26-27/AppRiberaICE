@@ -1,6 +1,8 @@
 # Contracte de l'API · Connectant la Ribera
 
-API de només lectura. Totes les rutes són `GET` i totes les respostes són JSON (UTF-8).
+La consulta pública és de només lectura: totes les rutes són `GET` i no necessiten sessió.
+L'administració (escriptura, amb sessió i per rol) és a la secció [Administració](#administració).
+Totes les respostes són JSON (UTF-8).
 Els camps sense valor **no s'envien** (per exemple, un centre sense gestor no porta `gestor`).
 
 ## Rutes
@@ -89,7 +91,7 @@ La resposta manté el camp `horaris` al nivell del servei, sense canviar el cont
 | **200** | Tot bé. Una llista pot ser buida: **no és un error**. | les dades |
 | **400** | Un paràmetre no és un número o no és positiu (`/api/centres/abc`, `?municipi=Cullera`, `/api/serveis/-3`). | `{"error": "El paràmetre «municipi» ha de ser un número"}` |
 | **404** | L'id no existeix (`/api/centres/999999`) o la ruta no existeix. | `{"error": "No existeix cap centre amb l'id 999999"}` |
-| **405** | Un mètode que no és GET (l'API només consulta). | `{"error": "Mètode no permés: l'API només accepta GET"}` |
+| **405** | Un mètode que la ruta no té (per exemple, `POST /api/centres`: per a crear és `/api/admin/centres`). | `{"error": "Mètode no permés en aquesta ruta"}` |
 | **503** | La base de dades no respon o la consulta falla. El detall s'escriu al registre del servidor, no a la resposta. | `{"error": "El servei no està disponible ara mateix. Torna-ho a provar més tard."}` |
 | **500** | Qualsevol altre error inesperat, també sense detalls. | `{"error": "Error intern del servidor. Torna-ho a provar més tard."}` |
 
@@ -101,3 +103,73 @@ camp `error`; si no pot connectar, el missatge és «No s'ha pogut connectar amb
 («Cap servei complix totes les respostes»), no com a error.
 
 Ho comproven `ApiTest` (Java) i `repositorios_test.dart` (Flutter).
+
+## Administració
+
+Detall dels rols i de com funciona la sessió a [ADMINISTRACIO.md](ADMINISTRACIO.md).
+Les rutes `/api/admin/**`, `/api/auth/jo` i `/api/auth/contrasenya` necessiten la capçalera
+`Authorization: Bearer <token>`.
+
+### Iniciar sessió
+
+```http
+POST /api/auth/login
+{"correu": "ajuntament@ribera.local", "contrasenya": "ribera1234"}
+```
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiJ9...",
+  "usuari": {"id": 2, "nom": "Ajuntament de Sueca (prova)", "correu": "ajuntament@ribera.local",
+             "rol": "ADMIN_AJUNTAMENT", "municipi": {"id": 40, "nom": "Sueca"}, "actiu": true}
+}
+```
+
+`POST /api/auth/registre` amb `{"nom", "correu", "contrasenya"}` torna el mateix (201), sempre amb
+`"rol": "BUSCADOR_OCUPACIO"`. La contrasenya ha de tindre entre 8 i 72 caràcters.
+
+### Cossos per a crear i modificar
+
+Un camp absent o `null` queda buit. En modificar s'envien totes les dades (substituïx les anteriors).
+
+| Ruta | Cos |
+| --- | --- |
+| centres | `{"nom"*, "tipusId", "titularId", "gestorId", "adreca", "municipiId", "codiPostal", "latitud", "longitud"}` |
+| entitats | `{"nom"*, "formaJuridicaId", "sector", "adreca", "municipiId", "codiPostal"}` |
+| serveis | `{"nom"*, "descripcio", "modalitat", "viaAcces", "cobertura", "observacions", "collectiuIds": [ids]}` |
+| prestacions (crear) | `{"serveiId"*, "centreIds": [ids]}` |
+| prestacions (modificar) | `{"centreIds": [ids]}` |
+| usuaris | `{"nom"*, "correu"*, "contrasenya", "rol"*, "municipiId", "entitatId", "actiu"}` |
+| vacants | `{"titol"*, "categoriaId"*, "municipiId", "centreId", "descripcio", "places", "contacte", "dataLimit": "AAAA-MM-DD"}` |
+| activar / desactivar | `{"actiu": true}` o `{"actiu": false}` a `PUT .../{id}/actiu` |
+
+\* obligatori. Latitud i longitud van juntes o no hi van. En modificar un usuari, una contrasenya
+buida no la canvia.
+
+Respostes: crear → **201** amb el registre; modificar → **200** amb el registre; esborrar → **204** sense cos.
+
+### Codis d'estat de l'administració
+
+| Codi | Quan | Exemple de cos |
+| --- | --- | --- |
+| **400** | Falta un camp obligatori o un valor no és vàlid. | `{"error": "El camp «nom» és obligatori"}` |
+| **401** | Sense token, token fals o caducat, o login incorrecte. | `{"error": "Cal iniciar sessió (o la sessió ha caducat)"}` |
+| **403** | El rol no pot entrar a la ruta, o el registre no és del seu àmbit. | `{"error": "Aquest centre no és del teu àmbit"}` |
+| **404** | El registre no existix. | `{"error": "No existix cap centre amb l'id 99"}` |
+| **409** | Correu repetit, o registres relacionats que impedixen esborrar. | `{"error": "Ja hi ha un compte amb aquest correu"}` |
+
+### Registres desactivats i vacants
+
+- Un centre, servei o entitat **desactivat** no ix a cap ruta pública (llistes, filtres, fitxes → 404,
+  ni dins de la fitxa d'un altre). Les respostes públiques no porten el camp `actiu`; les de
+  l'administració sí (`"actiu": false`).
+- `GET /api/catalegs` porta també `categoriesOcupacio`.
+- `GET /api/vacants` (només `BUSCADOR_OCUPACIO`) torna les vacants actives i no caducades:
+
+```json
+[{"id": 2, "titol": "Gerocultor/a (prova)", "categoria": {"id": 1, "nom": "Atenció sociosanitària i cures"},
+  "municipi": {"id": 47, "nom": "Sueca"}, "entitat": {"id": 1, "nom": "..."},
+  "centre": {"id": 22, "nom": "Centre de proves (placeholder)"}, "places": 2,
+  "contacte": "960000000", "dataLimit": "2027-02-19"}]
+```
+

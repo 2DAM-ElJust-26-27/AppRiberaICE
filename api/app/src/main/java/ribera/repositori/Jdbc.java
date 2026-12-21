@@ -49,6 +49,39 @@ public final class Jdbc {
         return files.isEmpty() ? null : files.get(0);
     }
 
+    /** Executa un INSERT, UPDATE o DELETE amb paràmetres. Torna quantes files ha tocat. */
+    public static int executa(Connection c, String sql, Object... parametres) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            for (int i = 0; i < parametres.length; i++) {
+                ps.setObject(i + 1, parametres[i]);
+            }
+            return ps.executeUpdate();
+        }
+    }
+
+    /**
+     * Esborra la identitat d'importació d'un registre esborrat des de l'administració. Així, si
+     * algun dia es torna a carregar el paquet a la força, l'importador el crea de nou en lloc
+     * d'actualitzar un id que ja no existix.
+     */
+    public static void oblidaImportacio(Connection c, String tipus, long id) throws SQLException {
+        executa(c, "DELETE FROM identitat_importacio WHERE tipus_registre = ? AND registre_id = ?", tipus, id);
+    }
+
+    /**
+     * Activa o desactiva un centre, servei o entitat. Desactivat = hi ha una fila a registre_desactivat
+     * (la consulta pública el deixa fora); activat = no n'hi ha.
+     */
+    public static void activa(Connection c, String tipus, long id, boolean actiu) throws SQLException {
+        if (actiu) {
+            executa(c, "DELETE FROM registre_desactivat WHERE tipus_registre = ? AND registre_id = ?", tipus, id);
+        } else {
+            executa(c, """
+                    INSERT INTO registre_desactivat (tipus_registre, registre_id) VALUES (?, ?)
+                    ON CONFLICT DO NOTHING""", tipus, id);
+        }
+    }
+
     // ------------------------------------------------------------------ lectura de columnes que poden ser null
 
     public static Long llarg(ResultSet rs, String columna) throws SQLException {

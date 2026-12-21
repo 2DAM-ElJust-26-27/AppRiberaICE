@@ -44,7 +44,7 @@ public class LectorXml {
                     text(e, "adreca"),
                     Referencia.perCodi(text(e, "municipi_codi")),
                     text(e, "codi_postal"),
-                    contactes, horaris, null, null));
+                    contactes, horaris, null, null, null));
         }
         return resultat;
     }

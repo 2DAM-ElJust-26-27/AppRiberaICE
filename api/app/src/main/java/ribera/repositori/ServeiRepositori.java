@@ -6,6 +6,7 @@ import ribera.model.Filtre;
 import ribera.model.Prestacio;
 import ribera.model.Referencia;
 import ribera.model.Servei;
+import ribera.model.peticio.ServeiDades;
 
 import java.sql.ResultSet;
 import java.sql.Connection;
@@ -21,7 +22,7 @@ public class ServeiRepositori {
 
     private static final String SELECT_SERVEI = """
             SELECT s.id, codi_origen('servei', s.id) AS codi, s.nom, s.descripcio, s.modalitat_codi,
-                   s.via_acces, s.cobertura, s.observacions
+                   s.via_acces, s.cobertura, s.observacions, actiu('servei', s.id) AS actiu
               FROM servei s
             """;
 
@@ -31,7 +32,7 @@ public class ServeiRepositori {
      * (servei → prestació → prestacio_centre → centre). Ubicació no és cobertura.
      */
     public List<Servei> tots(Connection c, Filtre f) throws SQLException {
-        StringBuilder sql = new StringBuilder(SELECT_SERVEI).append(" WHERE TRUE");
+        StringBuilder sql = new StringBuilder(SELECT_SERVEI).append(" WHERE actiu('servei', s.id)");
         List<Object> parametres = new ArrayList<>();
 
         if (f.collectiuId() != null) {
@@ -44,7 +45,7 @@ public class ServeiRepositori {
                                    FROM prestacio p
                                    JOIN prestacio_centre pc ON pc.prestacio_id = p.id
                                    JOIN centre c ON c.id = pc.centre_id
-                                  WHERE p.servei_id = s.id""");
+                                  WHERE p.servei_id = s.id AND actiu('centre', c.id)""");
             if (f.municipiId() != null) {
                 sql.append(" AND c.municipi_id = ?");
                 parametres.add(f.municipiId());
@@ -59,9 +60,19 @@ public class ServeiRepositori {
         return Jdbc.llista(c, sql.toString(), ServeiRepositori::servei, parametres.toArray());
     }
 
-    /** Un servei o null si no existeix. */
+    /** Un servei actiu o null si no existeix (o està desactivat). */
     public Servei perId(Connection c, long id) throws SQLException {
-        return Jdbc.una(c, SELECT_SERVEI + " WHERE s.id = ?", ServeiRepositori::servei, id);
+        return Jdbc.una(c, SELECT_SERVEI + " WHERE s.id = ? AND actiu('servei', s.id)", ServeiRepositori::servei, id);
+    }
+
+    /** Un servei encara que estiga desactivat, amb el seu estat (per a l'administració). */
+    public Servei perIdAdmin(Connection c, long id) throws SQLException {
+        return Jdbc.una(c, SELECT_SERVEI + " WHERE s.id = ?", ServeiRepositori::serveiAdmin, id);
+    }
+
+    /** Tots els serveis, també els desactivats, amb el seu estat (per a l'administració). */
+    public List<Servei> totsAdmin(Connection c) throws SQLException {
+        return Jdbc.llista(c, SELECT_SERVEI + " ORDER BY s.nom", ServeiRepositori::serveiAdmin);
     }
 
     public List<Referencia> collectius(Connection c, long serveiId) throws SQLException {
@@ -90,6 +101,7 @@ public class ServeiRepositori {
                   JOIN prestacio_centre pc ON pc.prestacio_id = p.id
                   JOIN centre c ON c.id = pc.centre_id
                   JOIN municipi m ON m.id = c.municipi_id
+                 WHERE actiu('centre', c.id)
                  ORDER BY m.nom""");
     }
 
@@ -100,6 +112,7 @@ public class ServeiRepositori {
                   JOIN prestacio_centre pc ON pc.prestacio_id = p.id
                   JOIN centre c ON c.id = pc.centre_id
                   JOIN tipus_centre tc ON tc.id = c.tipus_centre_id
+                 WHERE actiu('centre', c.id)
                  ORDER BY tc.nom""");
     }
 
@@ -111,7 +124,7 @@ public class ServeiRepositori {
         List<Fila> files = Jdbc.llista(c, """
                 SELECT p.id AS prestacio_id, e.id, e.nom FROM prestacio p
                   JOIN entitat e ON e.id = p.entitat_id
-                 WHERE p.servei_id = ? ORDER BY e.nom""",
+                 WHERE p.servei_id = ? AND actiu('entitat', e.id) ORDER BY e.nom""",
                 rs -> new Fila(rs.getLong("prestacio_id"), Referencia.perId(rs.getLong("id"), rs.getString("nom"))),
                 serveiId);
 
@@ -120,7 +133,7 @@ public class ServeiRepositori {
             List<Referencia> centres = Jdbc.llista(c, """
                     SELECT c.id, c.nom FROM prestacio_centre pc
                       JOIN centre c ON c.id = pc.centre_id
-                     WHERE pc.prestacio_id = ? ORDER BY c.nom""",
+                     WHERE pc.prestacio_id = ? AND actiu('centre', c.id) ORDER BY c.nom""",
                     rs -> Referencia.perId(rs.getLong("id"), rs.getString("nom")),
                     fila.prestacioId());
             prestacions.add(new Prestacio(fila.entitat(), centres));
@@ -140,7 +153,12 @@ public class ServeiRepositori {
                 rs.getString("via_acces"),
                 rs.getString("cobertura"),
                 rs.getString("observacions"),
-                null, null, null, null, null, null);
+                null, null, null, null, null, null, null);
+    }
+
+    /** Com servei(), però amb l'estat actiu/desactivat. */
+    private static Servei serveiAdmin(ResultSet rs) throws SQLException {
+        return servei(rs).ambActiu(rs.getBoolean("actiu"));
     }
 
     /** Executa una consulta de tres columnes (servei_id, id, nom) i l'agrupa per servei. */
@@ -151,5 +169,39 @@ public class ServeiRepositori {
             resultat.computeIfAbsent(f.serveiId(), k -> new ArrayList<>()).add(f.referencia());
         }
         return resultat;
+    }
+
+    // ------------------------------------------------------------------ administració
+
+    public long insereix(Connection c, ServeiDades d) throws SQLException {
+        return Jdbc.una(c, """
+                INSERT INTO servei (nom, descripcio, modalitat_codi, via_acces, cobertura, observacions)
+                VALUES (?, ?, ?, ?, ?, ?) RETURNING id""",
+                rs -> rs.getLong(1), d.nom(), d.descripcio(), d.modalitat(), d.viaAcces(), d.cobertura(),
+                d.observacions());
+    }
+
+    public void actualitza(Connection c, long id, ServeiDades d) throws SQLException {
+        Jdbc.executa(c, """
+                UPDATE servei SET nom = ?, descripcio = ?, modalitat_codi = ?, via_acces = ?, cobertura = ?,
+                       observacions = ?
+                 WHERE id = ?""",
+                d.nom(), d.descripcio(), d.modalitat(), d.viaAcces(), d.cobertura(), d.observacions(), id);
+    }
+
+    /** Substituïx els col·lectius del servei. */
+    public void canviaCollectius(Connection c, long serveiId, List<Long> collectiuIds) throws SQLException {
+        Jdbc.executa(c, "DELETE FROM servei_collectiu WHERE servei_id = ?", serveiId);
+        for (Long collectiuId : collectiuIds) {
+            Jdbc.executa(c, "INSERT INTO servei_collectiu (servei_id, collectiu_id) VALUES (?, ?)",
+                    serveiId, collectiuId);
+        }
+    }
+
+    /** Esborra el servei: prestacions, col·lectius, contactes i horaris van en cascada. */
+    public int esborra(Connection c, long id) throws SQLException {
+        Jdbc.oblidaImportacio(c, "servei", id);
+        Jdbc.activa(c, "servei", id, true);
+        return Jdbc.executa(c, "DELETE FROM servei WHERE id = ?", id);
     }
 }

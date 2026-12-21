@@ -16,7 +16,8 @@ Aquest repositori conté **només la part d'usuari** (consulta): no hi ha part d
 
 La planificació i les decisions estan a [`docs/GUIA.md`](docs/GUIA.md). Arquitectura (C4 i UML):
 [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) · model de dades: [`docs/MODEL-DADES.md`](docs/MODEL-DADES.md) ·
-contracte de l'API: [`docs/CONTRACTE.md`](docs/CONTRACTE.md) · migració a Spring: [`docs/SPRING.md`](docs/SPRING.md).
+contracte de l'API: [`docs/CONTRACTE.md`](docs/CONTRACTE.md) · migració a Spring: [`docs/SPRING.md`](docs/SPRING.md) ·
+administració per rols: [`docs/ADMINISTRACIO.md`](docs/ADMINISTRACIO.md).
 
 ## Arrencada ràpida
 
@@ -196,7 +197,34 @@ l'ordinador a la xarxa local.
 Per fer captures de l'app per a la memòria, amb el mòbil connectat:
 `flutter screenshot -d <id-del-mòbil>` (la guarda a la carpeta actual).
 
-## API (només lectura)
+## Administració per rols
+
+Botó de **compte** a la barra de dalt del mapa → iniciar sessió → panell segons el rol.
+La consulta pública no necessita sessió.
+
+| Rol | Pot gestionar |
+| --- | --- |
+| Admin plataforma | tot: centres, entitats, serveis, prestacions i usuaris |
+| Admin ajuntament | els centres i les vacants del seu municipi |
+| Admin entitat | la seua entitat, els seus centres, els serveis que presta i les seues vacants |
+| Buscador d'ocupació | el seu compte (registre lliure) i, a Kevin, la cerca de vacants per zona i lloc de treball |
+
+Iniciar sessió és opcional: el mapa, Kevin, les fitxes i el contacte funcionen sense compte.
+Centres, serveis, entitats i vacants es poden **desactivar** (no ixen a la consulta, però no s'esborren).
+
+Usuaris de prova (es creen sols amb Docker): `admin@ribera.local` / `admin1234`, i
+`ajuntament@`, `entitat@` i `persona@ribera.local` / `ribera1234`. També es crea un centre de
+prova («Centre de proves (placeholder)», a Sueca) i tres vacants de prova. Si la base de dades ja
+existia, apliqueu abans les taules noves:
+
+```bash
+docker compose exec bd psql -U ribera -d ribera -f /docker-entrypoint-initdb.d/02-usuaris.sql
+docker compose exec bd psql -U ribera -d ribera -f /docker-entrypoint-initdb.d/03-vacants-i-activacio.sql
+```
+
+Detall (rols, token, rutes, pantalles i proves) a [`docs/ADMINISTRACIO.md`](docs/ADMINISTRACIO.md).
+
+## API (consulta pública)
 
 Capes: `controlador → servei → repositori → entitats`. Detall de paràmetres, exemples i codis
 d'error a [`docs/CONTRACTE.md`](docs/CONTRACTE.md).
