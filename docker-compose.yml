@@ -12,9 +12,9 @@ services:
       POSTGRES_DB: ribera
       POSTGRES_USER: ribera
       POSTGRES_PASSWORD: ribera
-    ports:
-      # 15432 a l'ordinador: així no xoca amb un PostgreSQL instal·lat a Windows
-      - "${PUERTO_BD:-15432}:5432"
+    # No es publica cap port: només l'API hi accedeix per la xarxa interna de Docker
+    expose:
+      - "5432"
     volumes:
       - ./bd:/docker-entrypoint-initdb.d:ro
       - dades-bd-v2:/var/lib/postgresql/data
@@ -44,8 +44,9 @@ services:
       USUARIS_DEMO_CONTRASENYA: "${USUARIS_DEMO_CONTRASENYA:-ribera1234}"
       # Centre de prova (placeholder) i vacants de prova
       DADES_DEMO: "${DADES_DEMO:-true}"
-    ports:
-      - "${PUERTO_API:-8080}:8080"
+    # Sense «ports»: el proxy de Coolify hi arriba per la xarxa interna (port 8080)
+    expose:
+      - "8080"
 
 volumes:
   dades-bd-v2:
