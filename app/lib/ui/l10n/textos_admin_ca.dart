@@ -108,4 +108,5 @@ const Map<String, String> textosAdminCa = {
   "vacantesEncontradas": "Aquestes vacants encaixen:",
   "sinVacantes": "Ara mateix no hi ha vacants amb aquestes respostes",
   "verVacantes": "Veure les {cantidad} vacants",
+  "borrarCentroAviso": "També s'esborraran els seus contactes i horaris, les vacants publicades en aquest centre i els serveis que només es feien ací.",
 };

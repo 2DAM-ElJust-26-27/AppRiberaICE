@@ -56,6 +56,19 @@ docker compose up -d --build
 - **BD que ja teniu**: apliqueu 02 i 03 amb les ordres de dalt (no es perd res i es poden repetir).
   **Sense el 03, la consulta pública respon 503**, perquè les consultes fan servir la funció `actiu()`.
 
+## Esborrar un centre
+
+Esborrar és definitiu (per a amagar-lo sense perdre res, desactiveu-lo). Amb el centre s'esborra
+tot el que en depén:
+
+- els seus contactes i horaris;
+- les vacants publicades en aquest centre;
+- els enllaços amb els serveis que s'hi feien, i les prestacions (entitat + servei) que només es
+  feien en aquest centre, amb els seus horaris. Si l'entitat presta el servei també en altres centres,
+  la prestació es queda.
+
+L'app ho avisa en el diàleg de confirmació.
+
 ## Activar i desactivar (centres, serveis, entitats i vacants)
 
 A les llistes d'administració, cada fila té un **interruptor**. Un registre desactivat:
@@ -229,11 +242,11 @@ si es torna a carregar a la força, l'importador el crea de nou en lloc de falla
 
 ## Proves
 
-- **API** (`AdminTest`, 10 proves; també activar/desactivar i vacants): login correcte i incorrecte, 401 sense token o amb un token fals,
+- **API** (`AdminTest`, 11 proves; també activar/desactivar, vacants i esborrar un centre amb el que en depén): login correcte i incorrecte, 401 sense token o amb un token fals,
   403 per rol, l'àmbit de l'ajuntament (Sueca) i de l'entitat, plataforma amb entitats, serveis i
   usuaris (correu repetit 409, entitat amb usuaris no es pot esborrar 409, compte desactivat que
   deixa d'entrar), registre i canvi de contrasenya, desactivats que no ixen a la consulta pública,
-vacants per rol i Kevin amb filtres. En total, **38 proves** passen.
+vacants per rol i Kevin amb filtres. En total, **39 proves** passen.
 - **Flutter** (`test/admin_test.dart`): el login guarda la sessió, les peticions porten el token,
   401 = sessió caducada i 403 no, i un 204 sense cos no és un error.
 

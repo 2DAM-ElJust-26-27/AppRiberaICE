@@ -25,10 +25,11 @@ Future<bool> ejecutarAccion(BuildContext context, GestorSesion sesion, Future<vo
 }
 
 /// Pregunta antes de borrar. Devuelve true si el usuario confirma.
-Future<bool> confirmarBorrado(BuildContext context, String nombre) async {
+/// [aviso] explica qué más se borra con el registro (opcional).
+Future<bool> confirmarBorrado(BuildContext context, String nombre, {String? aviso}) async {
   final respuesta = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
     title: Text(tr(context, 'borrarTitulo')),
-    content: Text(tr(context, 'borrarPregunta', {'nombre': nombre})),
+    content: Text([tr(context, 'borrarPregunta', {'nombre': nombre}), if (aviso != null) aviso].join('\n\n')),
     actions: [
       TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'cancelar'))),
       FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr(context, 'borrar'))),

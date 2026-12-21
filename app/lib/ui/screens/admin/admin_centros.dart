@@ -50,7 +50,7 @@ class _ContenidoState extends State<_Contenido> {
   }
 
   Future<void> _borrar(Centro centro) async {
-    if (!await confirmarBorrado(context, centro.nombre) || !mounted) return;
+    if (!await confirmarBorrado(context, centro.nombre, aviso: tr(context, 'borrarCentroAviso')) || !mounted) return;
     final ok = await ejecutarAccion(context, widget.sesion, () => widget.repositorio.borrarCentro(centro.id),
       exito: tr(context, 'borrado'));
     if (ok) _recargar();

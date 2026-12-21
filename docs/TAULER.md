@@ -20,7 +20,7 @@ Ompliu la columna **Responsable** amb qui ho ha fet i enllaceu l'issue o el comm
 | 10 | App: ServeiHttp i Repositori injectats | App | Fet | | `app/lib/data/` · `repositorios_test.dart` |
 | 11 | App: pestanya Centres (mapa, llista, filtre per servei) | App | Fet | | `ui/screens/pantalla_centros.dart` |
 | 12 | App: mapa sense cartografia i centres sense punt | App | Fet | | `ui/screens/pantalla_centros.dart` |
-| 13 | App: assistent Kevin (filtres a l'API, continuar i enrere) | App | Fet | | `ui/screens/pantalla_asistente.dart` |
+| 13 | App: assistent Kevin (filtres a l'API, continuar i enrere) | App | Fet | | `ui/widgets/asistente/panel_kevin.dart` |
 | 14 | App: fitxes de centre, servei i entitat | App | Fet | | `ui/screens/ficha_*.dart` |
 | 15 | App: navegació adaptable (barra inferior / rail) | App | Fet | | `main.dart` |
 | 16 | Proves Java i Flutter | Qualitat | Fet | | `./gradlew :app:test` · `flutter test` |

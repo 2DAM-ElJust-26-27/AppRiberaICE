@@ -158,9 +158,23 @@ public class CentreRepositori {
                 d.latitud(), d.longitud(), d.latitud(), d.latitud(), d.longitud(), id);
     }
 
-    /** Esborra el centre i el trau de les prestacions (contactes i horaris s'esborren en cascada). */
+    /**
+     * Esborra el centre i tot el que en depén:
+     *  - els seus contactes i horaris (en cascada);
+     *  - les vacants publicades en aquest centre;
+     *  - els enllaços amb les prestacions, i les prestacions que només es feien en aquest centre
+     *    (amb els seus horaris). Una prestació que també es fa en altres centres es queda.
+     */
     public int esborra(Connection c, long id) throws SQLException {
+        List<Long> prestacions = Jdbc.llista(c, "SELECT prestacio_id FROM prestacio_centre WHERE centre_id = ?",
+                rs -> rs.getLong(1), id);
+        Jdbc.executa(c, "DELETE FROM vacant WHERE centre_id = ?", id);
         Jdbc.executa(c, "DELETE FROM prestacio_centre WHERE centre_id = ?", id);
+        for (Long prestacio : prestacions) {
+            Jdbc.executa(c, """
+                    DELETE FROM prestacio p WHERE p.id = ?
+                       AND NOT EXISTS (SELECT 1 FROM prestacio_centre pc WHERE pc.prestacio_id = p.id)""", prestacio);
+        }
         Jdbc.oblidaImportacio(c, "centre", id);
         Jdbc.activa(c, "centre", id, true);
         return Jdbc.executa(c, "DELETE FROM centre WHERE id = ?", id);

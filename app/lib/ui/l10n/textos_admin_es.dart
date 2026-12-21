@@ -108,4 +108,5 @@ const Map<String, String> textosAdminEs = {
   "vacantesEncontradas": "Estas vacantes encajan:",
   "sinVacantes": "Ahora mismo no hay vacantes con estas respuestas",
   "verVacantes": "Ver las {cantidad} vacantes",
+  "borrarCentroAviso": "También se borrarán sus contactos y horarios, las vacantes publicadas en este centro y los servicios que solo se hacían aquí.",
 };

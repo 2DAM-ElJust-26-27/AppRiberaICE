@@ -52,10 +52,7 @@ lib/ui/navigation/navegacion.dart
 lib/ui/screens/ficha_centro.dart
 lib/ui/screens/ficha_entidad.dart
 lib/ui/screens/ficha_servicio.dart
-lib/ui/screens/pantalla_asistente.dart
 lib/ui/screens/pantalla_centros.dart
-lib/ui/screens/pantalla_entidades.dart
-lib/ui/screens/pantalla_inicio.dart
 lib/ui/theme/colores.dart
 lib/ui/theme/tema.dart
 lib/ui/widgets/asistente/pregunta_asistente.dart
@@ -65,7 +62,6 @@ lib/ui/widgets/asistente/saludo_asistente.dart
 lib/ui/widgets/centros/aviso_mapa.dart
 lib/ui/widgets/centros/centros_sin_ubicacion.dart
 lib/ui/widgets/centros/fila_centro.dart
-lib/ui/widgets/centros/filtro_centros.dart
 lib/ui/widgets/centros/lista_centros.dart
 lib/ui/widgets/centros/mapa_centros.dart
 lib/ui/widgets/centros/tarjeta_centro.dart
@@ -76,9 +72,7 @@ lib/ui/widgets/common/indicador_carga.dart
 lib/ui/widgets/common/lista_contactos.dart
 lib/ui/widgets/common/lista_horarios.dart
 lib/ui/widgets/common/mensaje_error.dart
-lib/ui/widgets/common/navegacion_adaptativa.dart
 lib/ui/widgets/common/seccion.dart
-lib/ui/widgets/entidades/lista_entidades.dart
 lib/ui/widgets/fichas/contenido_centro.dart
 lib/ui/widgets/fichas/contenido_entidad.dart
 lib/ui/widgets/fichas/contenido_servicio.dart
@@ -96,7 +90,7 @@ lib/ui/widgets/fichas/contenido_servicio.dart
 8. PantallaCentros entrega los objetos a MapaCentros o ListaCentros.
 9. Al seleccionar un centro, el callback llega a Navegacion. FichaCentro carga los datos y ContenidoCentro los presenta.
 
-Para añadir una fuente de datos, implementar el contrato correspondiente y sustituir la instancia en main.dart. Para añadir un idioma, incorporar su diccionario, registrar el Locale en textos.dart y permitirlo en la configuración de arranque. Para añadir una pestaña, crear su pantalla y registrar su destino en navegacion.dart y navegacion_adaptativa.dart. No se requiere modificar la capa HTTP si el contrato REST no cambia.
+Para añadir una fuente de datos, implementar el contrato correspondiente y sustituir la instancia en main.dart. Para añadir un idioma, incorporar su diccionario, registrar el Locale en textos.dart y permitirlo en la configuración de arranque. Para añadir una pantalla, crearla en ui/screens y abrirla desde navegacion.dart (consulta) o navegacion_admin.dart (administración, protegida por rol con PantallaProtegida). No se requiere modificar la capa HTTP si el contrato REST no cambia.
 
 ## Arranque
 

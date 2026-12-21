@@ -3,7 +3,9 @@
 Projecte Intermodular 2DAM · Iker Camarena | Carlos Collado | Eric Miñana
 
 Directori comarcal de serveis socials i comunitaris de la Ribera Alta i la Ribera Baixa.
-Aquest repositori conté **només la part d'usuari** (consulta): no hi ha part d'administració.
+La **consulta** (mapa, assistent Kevin i fitxes) és pública i no necessita compte. A més, hi ha
+**administració per rols** (plataforma, ajuntament i entitat) i **vacants d'ocupació** per a les
+persones que busquen feina, amb inici de sessió opcional.
 
 | Capa | Tecnologia | Carpeta |
 | --- | --- | --- |
@@ -17,7 +19,8 @@ Aquest repositori conté **només la part d'usuari** (consulta): no hi ha part d
 La planificació i les decisions estan a [`docs/GUIA.md`](docs/GUIA.md). Arquitectura (C4 i UML):
 [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) · model de dades: [`docs/MODEL-DADES.md`](docs/MODEL-DADES.md) ·
 contracte de l'API: [`docs/CONTRACTE.md`](docs/CONTRACTE.md) · migració a Spring: [`docs/SPRING.md`](docs/SPRING.md) ·
-administració per rols: [`docs/ADMINISTRACIO.md`](docs/ADMINISTRACIO.md).
+administració per rols: [`docs/ADMINISTRACIO.md`](docs/ADMINISTRACIO.md) ·
+capes de l'app Flutter: [`docs/FLUTTER-MODULAR.md`](docs/FLUTTER-MODULAR.md).
 
 ## Arrencada ràpida
 
@@ -28,11 +31,22 @@ Executeu les ordres des de l’arrel del repositori. Els ports per defecte 15432
 
 Els noms dels contenidors, les imatges Java, la xarxa i el volum de dades es generen
 a partir del nom del projecte Docker Compose (per defecte, el nom del directori).
-Per defecte no cal crear cap fitxer de configuració local. Si necessiteu altres ports,
-creeu un fitxer `.env` a l’arrel del repositori amb els ports que vulgueu utilitzar (per exemple, si encara no existeix):
+Per defecte no cal crear cap fitxer de configuració local. Si voleu canviar alguna cosa,
+creeu un fitxer `.env` a l’arrel del repositori. Variables que es poden posar:
+
+| Variable | Per defecte | Per a què |
+| --- | --- | --- |
+| `PUERTO_BD` · `PUERTO_API` | 15432 · 8080 | ports de l'ordinador |
+| `ADMIN_CORREU` · `ADMIN_CONTRASENYA` | `admin@ribera.local` · `admin1234` | primer admin de plataforma |
+| `USUARIS_DEMO` · `USUARIS_DEMO_CONTRASENYA` | `true` · `ribera1234` | un usuari de prova de cada rol |
+| `DADES_DEMO` | `true` | centre de prova (placeholder) i tres vacants de prova |
+| `JWT_SECRET` | clau de classe | clau dels tokens (almenys 32 caràcters); canvieu-la fora de classe |
+| `CORS_ORIGENS` | `*` | orígens que poden cridar l'API des del navegador |
+
+Per exemple, per a no crear el centre ni les vacants de prova:
 
 ```bash
-printf 'PUERTO_BD=15432\nPUERTO_API=8080\n' > .env
+printf 'DADES_DEMO=false\n' > .env
 ```
 
 Si ja teniu un `.env`, editeu-lo en lloc de sobreescriure’l.
@@ -48,16 +62,20 @@ docker compose up -d --build
 
 - `bd`: PostgreSQL 16 al port **15432** (per defecte) de l'ordinador (BD `ribera`, usuari `ribera`, contrasenya `ribera`).
   Usem 15432 i no 5432 perquè no xoque amb un PostgreSQL instal·lat a Windows.
-  La primera vegada executa `bd/01-esquema.sql` i crea les taules.
+  La primera vegada executa `bd/01-esquema.sql`, `bd/02-usuaris.sql` i
+  `bd/03-vacants-i-activacio.sql` i crea les taules.
 - `importador`: aplicació de consola Java que carrega `dades/` a la base de dades i
-  s'acaba. Es pot repetir: la segona vegada actualitza els registres pel seu codi i no duplica
-  res. Si un codi no existeix, diu el fitxer i el camí i no guarda res. Per veure què ha fet:
+  s'acaba. Si aquesta versió de les dades ja està carregada, no toca res, per a no desfer els
+  canvis fets des de l'administració. Per a tornar-les a carregar:
+  `docker compose run --rm importador --torna-a-carregar` (actualitza pel codi i no duplica).
+  Si un codi no existeix, diu el fitxer i el camí i no guarda res. Per veure què ha fet:
 
 ```bash
 docker compose logs importador
 ```
 
-- `api`: API al port **8080** (per defecte). Arranca quan l'importador ha acabat.
+- `api`: API (Spring Boot) al port **8080** (per defecte). Arranca quan l'importador ha acabat i,
+  la primera vegada, crea els usuaris de prova (i el centre i les vacants de prova si `DADES_DEMO=true`).
 
 Comprova que funciona (amb el port per defecte): <http://localhost:8080/api/serveis>
 
@@ -84,30 +102,24 @@ Utilitzeu el mateix `-p ribera-prova` en les ordres de gestió d'aquesta instal�
 Per parar-la conservant les seues dades: `docker compose -p ribera-prova down`.
 No elimineu els contenidors ni els volums del projecte anterior per resoldre conflictes.
 
-PostgreSQL només executa `bd/01-esquema.sql` quan inicialitza un directori de dades buit.
-Reconstruir la imatge no modifica automàticament les taules existents. Si ja teniu
-una base de dades amb l’esquema anterior (taula `font` o `horari.servei_id`), feu
-una còpia de seguretat i seguiu la [guia de migració](docs/ACTUALIZACION-BD.md)
-abans de reconstruir l’API.
+PostgreSQL només executa els fitxers de `bd/` quan inicialitza un directori de dades buit.
+Reconstruir la imatge no modifica automàticament les taules existents:
 
-#### Correcció de coordenades
+- Si la base de dades és d'abans de l'administració, apliqueu les taules noves (no es perd res):
+  ```bash
+  docker compose exec bd psql -U ribera -d ribera -f /docker-entrypoint-initdb.d/02-usuaris.sql
+  docker compose exec bd psql -U ribera -d ribera -f /docker-entrypoint-initdb.d/03-vacants-i-activacio.sql
+  docker compose up -d --build
+  ```
+  Sense el `03`, la consulta pública respon 503.
+- Si té l’esquema encara més antic (taula `font` o `horari.servei_id`), feu una còpia de
+  seguretat i seguiu primer la [guia de migració](docs/ACTUALIZACION-BD.md).
 
-El punt de **CEN19 · Solimar — Sollana** que donava CartoCiudad era només aproximat (topònim).
-L'hem corregit a mà a `39°16'27.7"N 0°23'05.4"W`, és a dir **39.274361, -0.384833**
-(precisió `manual`), en dos llocs:
+#### Coordenades dels centres
 
-- **Fitxer** `dades/complements/punts-centres.csv`, perquè una instal·lació nova el carregue bé.
-- **Base de dades existent**, perquè l'importador només posa punts als centres que no en tenen:
-
-```bash
-docker compose exec -T bd psql -U ribera -d ribera -c "UPDATE centre
-   SET latitud = 39.274361, longitud = -0.384833, precisio_punt = 'manual'
- WHERE id = (SELECT registre_id FROM identitat_importacio
-              WHERE tipus_registre = 'centre' AND codi_origen = 'CEN19');"
-```
-
-Per corregir un altre punt, seguiu els mateixos passos: latitud i longitud sempre juntes,
-en graus decimals (Oest i Sud en negatiu) i mai (0,0).
+Els punts del mapa venen de `dades/complements/punts-centres.csv` (el de CEN19 · Solimar — Sollana
+està corregit a mà). Per a canviar el punt d'un centre ja carregat, editeu-lo des de
+l'administració (formulari del centre: latitud i longitud en graus decimals, Oest i Sud en negatiu).
 
 Per parar el servidor conservant les dades: `docker compose down`.
 
@@ -117,26 +129,23 @@ Per parar el servidor conservant les dades: `docker compose down`.
 
 Cal tindre Flutter instal·lat i Chrome disponible per a la versió web, o l’SDK d’Android i un emulador per a Android. El `pubspec.lock` actual indica Flutter >= 3.44.0 i Dart >= 3.13.0 (< 4.0.0).
 
-Tres pestanyes (Centres és la primera en obrir l'app). Totes segueixen el mateix patró: **la barra
-de cerca i el botó d'accessibilitat (♿) sempre al mateix lloc, a dalt a la dreta**.
+Una sola pantalla: el **mapa** d’OpenStreetMap a pantalla completa, amb una barra a dalt.
 
-- **Centres**: mapa d’OpenStreetMap a pantalla completa, sense barra superior, com en una app de mapes.
-  - A dalt flota la barra de cerca per triar el servei (amb una «x» per llevar el filtre; el filtre
-    el fa l'API) i, davall, el botó «N centres sense ubicació», que obri els que no tenen punt.
-  - A baix, centrada, la píldora «Veure la llista». En la llista, la barra queda fixa a dalt i la
-    píldora canvia a «Veure el mapa».
-  - En tocar un punt ix una targeta inferior amb el nom, el tipus, l'adreça i «Veure la fitxa».
-  - Botons `+` i `−` i el crèdit «© OpenStreetMap». Si el mapa base no carrega, ho avisa i la
-    resta funciona igual.
-- **Serveis**: l'assistent «Kevin» pregunta per a qui és l'ajuda, en quin municipi i quin tipus de
-  lloc, amb una barra de progrés de tres passos. Cada resposta filtra a l'API. Els botons queden
-  fixos a baix: tornar arrere (sense perdre les respostes), «Qualsevol» i «Veure els N serveis».
-- **Entitats**: la mateixa barra de cerca, per nom, i la llista d'entitats amb la forma jurídica i
-  el municipi.
+- **Barra de dalt**: Kevin (l'assistent), el botó de **compte** (👤) i el d'**accessibilitat** (♿).
+  En tocar Kevin, la barra es desplega cap avall amb les preguntes: per a qui és l'ajuda, en quin
+  municipi i quin tipus de lloc. Cada resposta filtra a l'API i el mapa mostra els centres que queden.
+  Les opcions porten una icona segons el tipus. Botons: tornar arrere, «Qualsevol» i «Veure els N serveis».
+- **Vacants**: si ha iniciat sessió una persona que busca feina, dalt del panell de Kevin es tria
+  **Serveis | Vacants**. A «Vacants» pregunta on busca feina i de què, i obri la fitxa de cada oferta.
+- **Mapa**: en tocar un punt ix una targeta amb el nom, el tipus, l'adreça i «Veure la fitxa».
+  Botó «N centres sense ubicació», píldora «Veure la llista» / «Veure el mapa», botons `+` i `−`
+  i el crèdit «© OpenStreetMap». Si el mapa base no carrega, ho avisa i la resta funciona igual.
+- **Compte** (opcional): iniciar sessió, registrar-se com a buscador d'ocupació, canviar la
+  contrasenya i, per als administradors, el **panell d'administració** (vegeu més avall).
 
-**Fitxes** de centre, servei i entitat: nom gran, etiqueta de tipus i adreça; botons grans de
-**Trucar**, **Correu** i **Com arribar** (només si hi ha telèfon, correu o punt al mapa); i les
-seccions (contactes, horaris, serveis, qui el gestiona...) en targetes.
+**Fitxes** de centre, servei, entitat i vacant: nom gran, etiqueta de tipus i adreça; botons grans de
+**Trucar**, **Correu** i **Com arribar** (aquest, a Google Maps; només si hi ha telèfon, correu o punt
+al mapa); i les seccions (contactes, horaris, serveis, qui el gestiona...) en targetes.
 
 **Accessibilitat** (botó ♿): obri una fulla amb
 - **Alt contrast**: fons blanc, text negre i vores gruixudes. Funciona.
@@ -146,9 +155,8 @@ seccions (contactes, horaris, serveis, qui el gestiona...) en targetes.
 Sistema de disseny (a `app/lib/ui/theme/tema.dart` i `app/lib/ui/widgets/common/`): verd fosc per
 a les accions, verd Ribera per a les icones; tres formes (píldora per a barres i botons, targeta
 amb cantons de 16 per al contingut, cercle per als botons d'icona); botons d'almenys 48 px; espais
-en múltiples de 8. Peces comunes: `BarraBusqueda`, `BotonAccesibilidad`, `PildoraFlotante`,
-`TarjetaLista`, `TituloLista`, `AccionesFicha`, `Seccion`. La proposta visual completa és al
-mockup de l'equip («Connectant la Ribera · Proposta d'interfície»).
+en múltiples de 8. Peces comunes: `BarraKevin`, `BotonCuenta`, `BotonAccesibilidad`, `PildoraFlotante`,
+`TarjetaLista`, `TituloLista`, `AccionesFicha`, `Seccion`.
 
 ```bash
 cd app
@@ -173,8 +181,19 @@ Per executar en Android cal tindre l’SDK i un emulador configurats. Consulteu 
 
 #### Mòbil físic
 
-En un mòbil de veritat `10.0.2.2` i `localhost` no apunten a l'ordinador: cal la IP de
-l'ordinador a la xarxa local.
+En un mòbil de veritat `10.0.2.2` i `localhost` no apunten a l'ordinador.
+
+**Opció més fàcil: pel cable USB.** Funciona amb qualsevol xarxa (també amb les dades del mòbil):
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:8080 tcp:8080
+flutter run -d <id-del-mòbil> --dart-define=API_URL=http://localhost:8080
+```
+
+Cal repetir el `adb reverse` cada vegada que es desconnecta el cable. Si `adb` no és en aquesta
+carpeta, la ruta de l'SDK ix amb `flutter doctor -v`.
+
+**Opció per la xarxa:** cal la IP de l'ordinador a la xarxa local.
 
 1. Activeu les opcions de desenvolupador i la **depuració USB** al mòbil i connecteu-lo per USB.
 2. Mireu la IP de l'ordinador amb `ipconfig` («Dirección IPv4» de la Wi-Fi).
@@ -213,14 +232,13 @@ Iniciar sessió és opcional: el mapa, Kevin, les fitxes i el contacte funcionen
 Centres, serveis, entitats i vacants es poden **desactivar** (no ixen a la consulta, però no s'esborren).
 
 Usuaris de prova (es creen sols amb Docker): `admin@ribera.local` / `admin1234`, i
-`ajuntament@`, `entitat@` i `persona@ribera.local` / `ribera1234`. També es crea un centre de
-prova («Centre de proves (placeholder)», a Sueca) i tres vacants de prova. Si la base de dades ja
-existia, apliqueu abans les taules noves:
+`ajuntament@` (Sueca), `entitat@` i `persona@ribera.local` / `ribera1234`. Amb `DADES_DEMO=true`
+també es crea un centre de prova («Centre de proves (placeholder)», a Sueca) i tres vacants de prova;
+si no els voleu, poseu `DADES_DEMO=false` al `.env`. Si la base de dades ja existia, apliqueu abans
+les taules noves (vegeu l'apartat del servidor).
 
-```bash
-docker compose exec bd psql -U ribera -d ribera -f /docker-entrypoint-initdb.d/02-usuaris.sql
-docker compose exec bd psql -U ribera -d ribera -f /docker-entrypoint-initdb.d/03-vacants-i-activacio.sql
-```
+Esborrar és definitiu: amb un centre s'esborren també els seus contactes, horaris, les vacants
+publicades en aquest centre i els serveis que només s'hi feien. Per a amagar-lo sense perdre res, desactiveu-lo.
 
 Detall (rols, token, rutes, pantalles i proves) a [`docs/ADMINISTRACIO.md`](docs/ADMINISTRACIO.md).
 
@@ -238,8 +256,13 @@ d'error a [`docs/CONTRACTE.md`](docs/CONTRACTE.md).
 | `GET /api/entitats` · `GET /api/entitats/{id}` | entitats i la seua fitxa |
 | `GET /api/salut` | `{"estat":"correcte"}` si l'API arriba a la BD; 503 si no |
 
+Els centres, serveis i entitats desactivats no ixen en cap d'aquestes rutes.
+
 Errors en JSON `{"error": "..."}`: **400** paràmetre no vàlid, **404** no existeix, **503** la base
 de dades no respon, **500** error inesperat (sense detalls interns). Una llista buida és un **200** amb `[]`.
+A l'administració, a més: **401** sense sessió o login incorrecte, **403** el rol no ho permet i
+**409** xoca amb les dades (correu repetit, registres relacionats). Rutes d'administració i de
+vacants a [`docs/ADMINISTRACIO.md`](docs/ADMINISTRACIO.md).
 
 Documentació OpenAPI generada per springdoc: `http://localhost:8080/swagger-ui.html` (pàgina per
 a provar les rutes) i `http://localhost:8080/v3/api-docs` (JSON).
@@ -265,8 +288,10 @@ java -Dloader.main=ribera.importador.Importador -cp app/build/libs/api.jar \
 ./gradlew :app:bootRun                            # o: java -jar app/build/libs/api.jar
 ```
 
-Variables d'entorn: `BD_URL`, `BD_USUARI`, `BD_CONTRASENYA` (obligatòries: sense elles l'API no
-arranca), `SERVER_PORT` (per defecte 8080) i `CORS_ORIGENS` (per defecte `*`).
+Variables d'entorn: `BD_URL`, `BD_USUARI`, `BD_CONTRASENYA` i `JWT_SECRET` (obligatòries: sense
+elles l'API no arranca), `SERVER_PORT` (per defecte 8080), `CORS_ORIGENS` (per defecte `*`) i les
+d'usuaris i dades de prova (`ADMIN_CORREU`, `ADMIN_CONTRASENYA`, `USUARIS_DEMO`,
+`USUARIS_DEMO_CONTRASENYA`, `DADES_DEMO`). Totes són a `api/variables_entorn.example`.
 
 ## Proves
 
@@ -290,44 +315,26 @@ flutter pub get
 flutter test
 ```
 
-- **Java:** recomptes de `manifest.json`, els conjunts de `comprovacions.json`
+- **Java (39 proves):** recomptes de `manifest.json`, els conjunts de `comprovacions.json`
   demanats a l'API (filtres combinats), segona càrrega sense duplicats, correcció que no
   s'esborra, codi erroni amb el camí i rollback, errors 400/404/405 en JSON, 503 quan la BD
-  no respon, `/api/salut` i la documentació OpenAPI.
-- **Flutter:** JSON → entitats (`conversores_test.dart`) i el repositori amb un client HTTP fals
-  (`repositorios_test.dart`).
+  no respon, `/api/salut` i la documentació OpenAPI. Administració (`AdminTest`): login, 401/403
+  per rol, àmbit de l'ajuntament i de l'entitat, usuaris, activar/desactivar, vacants i esborrar
+  un centre amb el que en depén.
+- **Flutter:** JSON → entitats (`conversores_test.dart`), el repositori amb un client HTTP fals
+  (`repositorios_test.dart`), sessió i administració amb el token (`admin_test.dart`) i les
+  pantalles protegides per rol (`widget_test.dart`).
 
-## Reorganización del cliente Flutter
-
-Consulta [la guía de modularidad y verificación manual](docs/FLUTTER-MODULAR.md) para conocer
-las responsabilidades de cada capa y ejecutar la interfaz en valenciano o castellano.
-
-## Actualización del esquema (horarios y fuentes)
-
-La base de dades incorpora els canvis següents:
-
-- Els horaris de servei passen a dependre de la prestació concreta: `horari.prestacio_id`
-  referencia `prestacio(id)` en lloc de `servei(id)`. Es mantenen els horaris de centres
-  i entitats. L’API continua retornant els horaris en la fitxa del servei, sense canviar
-  el contracte JSON utilitzat per Flutter.
-- S’elimina la taula `font` i les seues 11 columnes de referència. Es conserven les fonts
-  documentals en `dades/` i les taules `font_importacio` i `identitat_importacio`.
-- S’adapten les cinc associacions d’horaris de servei i s’incorporen dues prestacions
-  per a SASEM (`SER04–ENT01`) i Punt de Trobada Familiar (`SER05–ENT02`). La segona
-  associació és institucional i no confirma el prestador directe.
-
-Consulta [la guia d’actualització](docs/ACTUALIZACION-BD.md) i el script
-[`bd/migraciones/02-horarios-prestaciones.sql`](bd/migraciones/02-horarios-prestaciones.sql)
-per a instal·lacions existents. Les instal·lacions noves utilitzen directament
-[`bd/01-esquema.sql`](bd/01-esquema.sql) i no necessiten la migració manual.
-
-#### Comprovacions de la instal·lació
+## Comprovacions de la instal·lació
 
 Amb les dades inicials, els recomptes esperats són:
 
 | Taules | Entitats | Centres | Serveis | Prestacions | Horaris |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 16 | 19 | 21 | 29 | 21 | 19 |
+| 20 | 19 | 21 | 29 | 21 | 19 |
+
+(20 taules = les 16 de les dades + `usuari`, `registre_desactivat`, `categoria_ocupacio` i `vacant`.
+Amb `DADES_DEMO=true`, els centres són 22: el de prova.)
 
 Per a comprovar els recomptes i repetir la importació (des de l’arrel del repositori):
 
@@ -339,14 +346,15 @@ docker compose exec -T bd psql -U ribera -d ribera -c "SELECT
     (SELECT COUNT(*) FROM servei) AS serveis,
     (SELECT COUNT(*) FROM prestacio) AS prestacions,
     (SELECT COUNT(*) FROM horari) AS horaris;"
-docker compose run --rm importador
+docker compose run --rm importador --torna-a-carregar
 ```
 
 La segona importació de les mateixes dades no ha de crear registres nous ni alterar
-els recomptes. Si heu usat `-p` per a la instal·lació, mantingueu el mateix nom de
+els recomptes (sense `--torna-a-carregar`, l'importador diu que ja estan carregades i no fa res). Si heu usat `-p` per a la instal·lació, mantingueu el mateix nom de
 projecte en totes les ordres.
 
-La instal·lació neta, l’API, Flutter abans del redisseny visual i la reimportació
-s’han comprovat amb Docker. Queda pendent verificar Flutter amb els últims canvis
-visuals integrats. Els diagrames PNG històrics es conserven; el model Mermaid de
-[`docs/MODEL-DADES.md`](docs/MODEL-DADES.md) reflecteix l’esquema actualitzat.
+La instal·lació, l’API (Spring Boot), la reimportació i l’app (web i Android, amb l'administració)
+s’han comprovat amb Docker. Els diagrames PNG històrics es conserven (encara mostren l'API de
+Javalin i no inclouen l'administració); el model Mermaid de
+[`docs/MODEL-DADES.md`](docs/MODEL-DADES.md) reflecteix l’esquema de les dades de consulta i les
+taules noves són a [`docs/ADMINISTRACIO.md`](docs/ADMINISTRACIO.md).

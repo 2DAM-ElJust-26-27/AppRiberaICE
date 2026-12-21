@@ -153,6 +153,30 @@ class AdminTest {
         assertEquals(204, peticio("DELETE", "/api/admin/centres/" + centre.get("id").asLong(), entitat, null).statusCode());
     }
 
+    @Test
+    void esborrarUnCentreEsborraElQueEnDepen() throws Exception {
+        String entitat = token("entitat@ribera.local", DEMO);
+        long propia = cos(peticio("GET", "/api/auth/jo", entitat, null)).get("entitat").get("id").asLong();
+        long centre = cos(peticio("POST", "/api/admin/centres", entitat,
+                Map.of("nom", "Centre que s'esborrarà", "municipiId", ProvesBd.idMunicipi(bd, "Sueca")))).get("id").asLong();
+        bd.una("INSERT INTO contacte (centre_id, tipus, valor) VALUES (?, 'correu', 'x@x.x') RETURNING id", rs -> rs.getLong(1), centre);
+
+        // un servei que l'entitat encara no presta, només en aquest centre
+        long servei = bd.una("""
+                SELECT s.id FROM servei s WHERE NOT EXISTS
+                  (SELECT 1 FROM prestacio p WHERE p.servei_id = s.id AND p.entitat_id = ?) ORDER BY s.id LIMIT 1""",
+                rs -> rs.getLong(1), propia);
+        long prestacio = cos(peticio("POST", "/api/admin/entitats/" + propia + "/prestacions", entitat,
+                Map.of("serveiId", servei, "centreIds", java.util.List.of(centre)))).get("id").asLong();
+        long vacant = cos(peticio("POST", "/api/admin/vacants", entitat, Map.of("titol", "Al centre",
+                "categoriaId", ProvesBd.idCataleg(bd, "categoria_ocupacio", "NETEJA"), "centreId", centre))).get("id").asLong();
+
+        assertEquals(204, peticio("DELETE", "/api/admin/centres/" + centre, entitat, null).statusCode());
+        assertEquals(0L, (long) bd.una("SELECT count(*) FROM contacte WHERE centre_id = ?", rs -> rs.getLong(1), centre));
+        assertEquals(0L, (long) bd.una("SELECT count(*) FROM vacant WHERE id = ?", rs -> rs.getLong(1), vacant));
+        assertEquals(0L, (long) bd.una("SELECT count(*) FROM prestacio WHERE id = ?", rs -> rs.getLong(1), prestacio));
+    }
+
     // ---------------------------------------------------------------- plataforma
 
     @Test

@@ -301,7 +301,5 @@ classDiagram
     ConversorEntidad ..> Entidad
     PantallaCentros --> RepositorioCentros
     PantallaCentros --> RepositorioServicios
-    PantallaAsistente --> RepositorioServicios
-    PantallaEntidades --> RepositorioEntidades
     ServicioHttp ..> ErrorApi
 ```
