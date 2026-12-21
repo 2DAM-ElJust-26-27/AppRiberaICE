@@ -25,7 +25,11 @@ services:
       retries: 10
 
   api:
-    build: ./api
+    # Context = arrel del repositori: la imatge compila també l'app Flutter per a web
+    # i Spring la servix a l'arrel del domini (/). L'API continua a /api/...
+    build:
+      context: .
+      dockerfile: api/Dockerfile
     depends_on:
       bd:
         condition: service_healthy

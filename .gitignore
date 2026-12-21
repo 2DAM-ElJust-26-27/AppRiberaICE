@@ -4,6 +4,8 @@ api/build/
 api/app/build/
 api/target/
 api/variables_entorn
+# La web de Flutter la copia el Dockerfile; no es puja al repositori
+api/app/src/main/resources/static/
 *.class
 *.jar
 !api/gradle/wrapper/gradle-wrapper.jar

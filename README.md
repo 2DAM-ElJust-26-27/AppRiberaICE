@@ -174,6 +174,11 @@ flutter run -d chrome --dart-define=API_URL=http://localhost:8080   # navegador
 flutter run -d <id-emulador> --dart-define=API_URL=http://10.0.2.2:8080 # emulador Android
 ```
 
+**Web publicada.** No cal compilar-la a mà: el `api/Dockerfile` compila l'app amb
+`flutter build web --release` i la copia a la carpeta pública de Spring. Amb `docker compose up -d --build`
+la web es veu a l'arrel del servidor (`http://localhost:8080/` o el domini de Coolify) i l'API continua a `/api/...`.
+Quan la web es servix així, crida l'API del mateix domini, sense CORS.
+
 El repositori ja inclou les plataformes web (`app/web/`) i Android (`app/android/`),
 per tant no cal executar `flutter create` per a afegir Android.
 
