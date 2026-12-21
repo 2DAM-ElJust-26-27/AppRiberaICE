@@ -127,6 +127,18 @@ class _PantallaCentrosState extends State<PantallaCentros> {
     },
   );
 
+  /// A partir de este ancho (tablet apaisada, web, escritorio) Kevin no ocupa todo el
+  /// ancho: flota a la izquierda con un ancho máximo y deja ver el mapa al lado.
+  static const double _anchoPantallaAmplia = 720;
+  static const double _anchoMaximoKevin = 480;
+
+  /// En pantallas estrechas (móvil) no cambia nada: la barra ocupa todo el ancho.
+  Widget _limitarAncho(BuildContext context, Widget hijo) {
+    if (MediaQuery.sizeOf(context).width < _anchoPantallaAmplia) return hijo;
+    return Align(alignment: Alignment.topLeft, child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _anchoMaximoKevin), child: hijo));
+  }
+
   Widget _barra({required bool flotante}) => BarraKevin(
     resumen: _resumen,
     abierto: _kevinAbierto,
@@ -206,7 +218,8 @@ class _PantallaCentrosState extends State<PantallaCentros> {
               cabecera: [TituloLista(titulo: tr(context, 'centros'),
                 recuento: tr(context, 'numResultados', {'cantidad': centros.length}))]))),
             // La barra (y Kevin, al desplegarse) queda encima de la lista.
-            Positioned(top: 12, left: 16, right: 16, child: _barra(flotante: _kevinAbierto)),
+            Positioned(top: 12, left: 16, right: 16,
+              child: _limitarAncho(context, _barra(flotante: _kevinAbierto))),
           ]))
         else ...[
           // Mapa a pantalla completa; la barra de Kevin flota encima.
@@ -216,11 +229,11 @@ class _PantallaCentrosState extends State<PantallaCentros> {
             alSeleccionar: (centro) => mostrarTarjetaCentro(context, centro, _abrirCentro)))),
           Positioned(top: 0, left: 0, right: 0, child: SafeArea(bottom: false, child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            child: _limitarAncho(context, Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               // Al abrir Kevin, la barra crece hacia abajo con las preguntas dentro.
               _barra(flotante: true),
               if (!_kevinAbierto) ...[const SizedBox(height: 10), _chipSinUbicacion()],
-            ])))),
+            ]))))),
         ],
         // Con el panel cerrado: la píldora para cambiar entre mapa y lista.
         if (!_kevinAbierto)
