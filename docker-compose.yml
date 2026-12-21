@@ -7,7 +7,8 @@
 #    Comprovació ràpida: http://localhost:8080/api/salut · documentació: /swagger-ui.html
 services:
   bd:
-    image: postgres:16-alpine
+    # Imatge pròpia: porta bd/0*.sql dins (vegeu bd/Dockerfile)
+    build: ./bd
     environment:
       POSTGRES_DB: ribera
       POSTGRES_USER: ribera
@@ -16,8 +17,7 @@ services:
     expose:
       - "5432"
     volumes:
-      - ./bd:/docker-entrypoint-initdb.d:ro
-      - dades-bd-v2:/var/lib/postgresql/data
+      - dades-bd-v3:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ribera -d ribera"]
       interval: 5s
@@ -49,4 +49,4 @@ services:
       - "8080"
 
 volumes:
-  dades-bd-v2:
+  dades-bd-v3:
