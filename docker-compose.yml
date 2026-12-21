@@ -1,9 +1,9 @@
 # Connectant la Ribera · servidor
 #   docker compose up -d --build
-# 1. bd: PostgreSQL crea les taules la primera vegada (bd/01, 02 i 03).
-# 2. importador: aplicació de consola Java que carrega dades/ i s'acaba.
-#    Si el paquet ja està carregat no toca res (es conserven els canvis de l'administració).
-# 3. api: Spring Boot. Arranca quan l'importador ha acabat i escolta al port 8080.
+# 1. bd: PostgreSQL crea les taules i carrega les dades la primera vegada que es crea
+#    el volum (bd/01, 02, 03 i 04-dades.sql). Després ja no les torna a carregar:
+#    les dades noves s'afegeixen amb INSERT.
+# 2. api: Spring Boot. Arranca quan la BD està a punt i escolta al port 8080.
 #    Comprovació ràpida: http://localhost:8080/api/salut · documentació: /swagger-ui.html
 services:
   bd:
@@ -24,28 +24,11 @@ services:
       timeout: 3s
       retries: 10
 
-  importador:
+  api:
     build: ./api
     depends_on:
       bd:
         condition: service_healthy
-    environment:
-      BD_URL: jdbc:postgresql://bd:5432/ribera
-      BD_USUARI: ribera
-      BD_CONTRASENYA: ribera
-    volumes:
-      - ./dades:/dades:ro
-    # Mateix jar que l'API, però executant la classe Importador (no arranca Spring).
-    # El PropertiesLauncher de Spring Boot permet triar una altra classe main del jar.
-    entrypoint: ["java", "-Dfile.encoding=UTF-8", "-Dloader.main=ribera.importador.Importador",
-                 "-cp", "api.jar", "org.springframework.boot.loader.launch.PropertiesLauncher",
-                 "/dades/sprint-1", "/dades/complements"]
-
-  api:
-    build: ./api
-    depends_on:
-      importador:
-        condition: service_completed_successfully
     environment:
       BD_URL: jdbc:postgresql://bd:5432/ribera
       BD_USUARI: ribera
