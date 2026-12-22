@@ -96,7 +96,9 @@ class BarraKevin extends StatelessWidget {
                   ],
                   Expanded(child: Text(
                     conFiltros ? resumen : tr(context, 'preguntaKevin'),
-                    maxLines: letraAmpliada(context) ? 2 : 1, overflow: TextOverflow.ellipsis,
+                    // Hasta dos líneas con cualquier tamaño de letra: el texto se ve entero en lugar
+                    // de cortarse con «…». Con la letra normal, dos líneas caben en los 60 px de la barra.
+                    maxLines: 2, overflow: TextOverflow.ellipsis,
                     textScaler: _escala(context),
                     style: TextStyle(fontSize: 17, color: esquema.onSurface,
                       fontWeight: conFiltros ? FontWeight.bold : FontWeight.normal),
