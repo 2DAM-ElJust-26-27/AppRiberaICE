@@ -134,12 +134,13 @@ Una sola pantalla: el **mapa** d’OpenStreetMap a pantalla completa, amb una ba
 - **Barra de dalt**: Kevin (l'assistent), el botó de **compte** (👤) i el d'**accessibilitat** (♿).
   En tocar Kevin, la barra es desplega cap avall amb les preguntes: per a qui és l'ajuda, en quin
   municipi i quin tipus de lloc. Cada resposta filtra a l'API i el mapa mostra els centres que queden.
+  Al mòbil, Kevin té a més un botó redó que flota baix a l'esquerra i obri el mateix panell.
   Les opcions porten una icona segons el tipus. Botons: tornar arrere, «Qualsevol» i «Veure els N serveis».
 - **Vacants**: si ha iniciat sessió una persona que busca feina, dalt del panell de Kevin es tria
   **Serveis | Vacants**. A «Vacants» pregunta on busca feina i de què, i obri la fitxa de cada oferta.
 - **Mapa**: en tocar un punt ix una targeta amb el nom, el tipus, l'adreça i «Veure la fitxa».
-  Botó «N centres sense ubicació», píldora «Veure la llista» / «Veure el mapa», botons `+` i `−`
-  i el crèdit «© OpenStreetMap». Si el mapa base no carrega, ho avisa i la resta funciona igual.
+  Botons `+` i `−` i el crèdit «© OpenStreetMap». Si el mapa base no carrega, ix un avís amb el botó
+  «Veure la llista»; des de la llista es torna amb «Veure el mapa».
 - **Compte** (opcional): iniciar sessió, registrar-se com a buscador d'ocupació, canviar la
   contrasenya i, per als administradors, el **panell d'administració** (vegeu més avall).
 
@@ -148,9 +149,13 @@ Una sola pantalla: el **mapa** d’OpenStreetMap a pantalla completa, amb una ba
 al mapa); i les seccions (contactes, horaris, serveis, qui el gestiona...) en targetes.
 
 **Accessibilitat** (botó ♿): obri una fulla amb
-- **Alt contrast**: fons blanc, text negre i vores gruixudes. Funciona.
-- **Mida de la lletra** i **Idioma**: es mostren desactivats amb l'etiqueta «Properament»; encara
-  no estan implementats. (L'idioma es pot triar en arrancar amb `--dart-define=IDIOMA=es`.)
+- **Alt contrast**: fons blanc, text negre i vores gruixudes.
+- **Mida de la lletra**: Normal, Gran (+25 %) i Molt gran (+50 %), damunt de la mida que ja tinga el
+  mòbil o el navegador. Amb la lletra gran, els botons de Kevin passen a anar un davall de l'altre.
+- **Idioma**: valencià o castellà, sense reiniciar l'app. Els noms i les descripcions que venen de la
+  base de dades no es tradueixen. (L'idioma inicial es tria amb `--dart-define=IDIOMA=es`.)
+
+Els canvis s'apliquen al moment en tota l'app i duren fins que es tanca (no es guarden).
 
 Sistema de disseny (a `app/lib/ui/theme/tema.dart` i `app/lib/ui/widgets/common/`): verd fosc per
 a les accions, verd Ribera per a les icones; tres formes (píldora per a barres i botons, targeta

@@ -6,6 +6,7 @@ import 'package:connectant_ribera/domain/entities/usuario.dart';
 import 'package:connectant_ribera/domain/entities/vacante.dart';
 import 'package:connectant_ribera/domain/repositories/repositorio_admin.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
+import 'package:connectant_ribera/ui/navigation/abrir_pantalla.dart';
 import 'package:connectant_ribera/ui/screens/admin/formulario_vacante.dart';
 import 'package:connectant_ribera/ui/sesion/gestor_sesion.dart';
 import 'package:connectant_ribera/ui/sesion/pantalla_protegida.dart';
@@ -43,7 +44,7 @@ class _ContenidoState extends State<_Contenido> {
   }
 
   Future<void> _abrirFormulario(Vacante? vacante) async {
-    final guardado = await Navigator.push<bool>(context, MaterialPageRoute(builder: (context) => FormularioVacante(
+    final guardado = await Navigator.push<bool>(context, RutaPantalla(builder: (context) => FormularioVacante(
       sesion: widget.sesion, repositorio: widget.repositorio, usuario: widget.usuario, vacante: vacante)));
     if (guardado == true) _recargar();
   }

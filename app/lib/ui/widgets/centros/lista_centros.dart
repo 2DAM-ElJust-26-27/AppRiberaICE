@@ -12,8 +12,9 @@ class ListaCentros extends StatelessWidget {
   final List<Widget> cabecera;
   const ListaCentros({super.key, required this.centros, required this.alAbrir, this.cabecera = const []});
   @override
-  // Abajo deja sitio para la píldora flotante «Ver el mapa».
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 96), children: [
+  // Abajo deja sitio para la píldora flotante «Ver el mapa» y la barra de inicio del móvil.
+  Widget build(BuildContext context) => ListView(
+    padding: EdgeInsets.fromLTRB(16, 0, 16, 96 + MediaQuery.paddingOf(context).bottom), children: [
     ...cabecera,
     for (final centro in centros) FilaCentro(centro: centro, alPulsar: () => alAbrir(centro.id)),
   ]);

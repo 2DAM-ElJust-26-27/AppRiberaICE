@@ -14,7 +14,7 @@ class CabeceraFicha extends StatelessWidget {
     final tema = Theme.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Semantics(header: true, child: Text(nombre, style: tema.textTheme.headlineSmall)),
-      if (etiqueta != null) ...[const SizedBox(height: 8), Chip(label: Text(etiqueta!))],
+      if (etiqueta != null) ...[const SizedBox(height: 8), Chip(label: Text(etiqueta!, softWrap: true, maxLines: 3))],
       if (direccion != null && direccion!.isNotEmpty) ...[
         const SizedBox(height: 8),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

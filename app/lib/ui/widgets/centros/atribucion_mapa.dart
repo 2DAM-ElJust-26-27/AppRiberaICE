@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:connectant_ribera/ui/l10n/textos.dart';
 
 /// Píldora semitransparente con «© OpenStreetMap». Al tocarla abre la página de créditos.
 class AtribucionMapa extends StatelessWidget {
@@ -15,7 +16,7 @@ class AtribucionMapa extends StatelessWidget {
     final esquema = Theme.of(context).colorScheme;
     return Semantics(
       link: true,
-      label: 'Mapa de OpenStreetMap. Veure els crèdits',
+      label: tr(context, 'creditosMapa'),
       child: Material(
         color: Colors.white.withValues(alpha: 0.85),
         shape: StadiumBorder(side: BorderSide(color: esquema.outlineVariant)),

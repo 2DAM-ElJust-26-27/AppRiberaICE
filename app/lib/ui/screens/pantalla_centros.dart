@@ -4,7 +4,10 @@
 ///   crece hacia abajo y dentro aparecen las preguntas, encima del mapa.
 /// - Cada respuesta confirmada filtra, en la API, los servicios del panel y los centros
 ///   del mapa a la vez: para quién (colectivo), dónde (municipio) y qué tipo de lugar.
-/// - La píldora «Ver la lista» alterna entre el mapa y la lista de los mismos centros.
+/// - En el móvil, el botón redondo de Kevin flota abajo a la izquierda; en pantallas
+///   amplias va dentro de la barra.
+/// - Si el mapa no carga, su aviso lleva a la lista de los mismos centros; desde la lista,
+///   la píldora «Ver el mapa» devuelve al mapa.
 library;
 
 import 'package:flutter/material.dart';
@@ -18,6 +21,7 @@ import 'package:connectant_ribera/ui/widgets/common/indicador_carga.dart';
 import 'package:connectant_ribera/ui/widgets/common/mensaje_error.dart';
 import 'package:connectant_ribera/ui/widgets/common/pildora_flotante.dart';
 import 'package:connectant_ribera/ui/widgets/common/titulo_lista.dart';
+import 'package:connectant_ribera/ui/widgets/common/tarjeta_flotante.dart';
 import 'package:connectant_ribera/ui/widgets/asistente/barra_kevin.dart';
 import 'package:connectant_ribera/ui/widgets/asistente/panel_kevin.dart';
 import 'package:connectant_ribera/ui/widgets/asistente/panel_vacantes.dart';
@@ -28,7 +32,6 @@ import 'package:connectant_ribera/ui/sesion/permisos.dart';
 import 'package:connectant_ribera/ui/widgets/centros/lista_centros.dart';
 import 'package:connectant_ribera/ui/widgets/centros/mapa_centros.dart';
 import 'package:connectant_ribera/ui/widgets/centros/tarjeta_centro.dart';
-import 'package:connectant_ribera/ui/widgets/centros/centros_sin_ubicacion.dart';
 
 class PantallaCentros extends StatefulWidget {
   final RepositorioCentros repositorioCentros;
@@ -127,16 +130,13 @@ class _PantallaCentrosState extends State<PantallaCentros> {
     },
   );
 
-  /// A partir de este ancho (tablet apaisada, web, escritorio) Kevin no ocupa todo el
+  /// En pantallas amplias (tablet apaisada, web, escritorio) Kevin no ocupa todo el
   /// ancho: flota a la izquierda con un ancho máximo y deja ver el mapa al lado.
-  static const double _anchoPantallaAmplia = 720;
-  static const double _anchoMaximoKevin = 480;
-
   /// En pantallas estrechas (móvil) no cambia nada: la barra ocupa todo el ancho.
   Widget _limitarAncho(BuildContext context, Widget hijo) {
-    if (MediaQuery.sizeOf(context).width < _anchoPantallaAmplia) return hijo;
+    if (!esPantallaAmplia(context)) return hijo;
     return Align(alignment: Alignment.topLeft, child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: _anchoMaximoKevin), child: hijo));
+      constraints: const BoxConstraints(maxWidth: anchoMaximoTarjeta), child: hijo));
   }
 
   Widget _barra({required bool flotante}) => BarraKevin(
@@ -149,19 +149,16 @@ class _PantallaCentrosState extends State<PantallaCentros> {
     botonCuenta: widget.botonCuenta,
   );
 
-  /// Botón «N centros sin ubicación»: los que no salen en el mapa siguen accesibles.
-  /// Si la API falla o aún no ha respondido, no se muestra (el error ya sale en el mapa).
-  Widget _chipSinUbicacion() => FutureBuilder<List<Centro>>(future: _centros, builder: (context, snapshot) {
-    final centros = snapshot.hasError ? const <Centro>[] : (snapshot.data ?? _ultimosCentros ?? const <Centro>[]);
-    final sin = centros.where((c) => !c.tieneUbicacion).toList();
-    if (sin.isEmpty) return const SizedBox.shrink();
-    return Align(alignment: Alignment.centerLeft, child: ActionChip(
-      avatar: const Icon(Icons.location_off_outlined),
-      label: Text(tr(context, 'centrosSinUbicacionCorto', {'cantidad': sin.length})),
-      backgroundColor: Colors.white, elevation: 3, shadowColor: Colors.black45,
-      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-      onPressed: () => mostrarCentrosSinUbicacion(context, sin, _abrirCentro)));
-  });
+  /// Botón redondo de Kevin en el móvil: abajo a la izquierda, a mano del pulgar.
+  Widget _botonKevin() => FloatingActionButton(
+    heroTag: null,
+    tooltip: tr(context, 'abrirKevin'),
+    shape: const CircleBorder(),
+    backgroundColor: Theme.of(context).colorScheme.primary,
+    foregroundColor: Theme.of(context).colorScheme.onPrimary,
+    onPressed: () => setState(() => _kevinAbierto = true),
+    child: const Icon(Icons.support_agent, size: 28),
+  );
 
   /// Panel de Kevin. Si hay un buscador de empleo con sesión, arriba se elige
   /// «Serveis» o «Vacants»; para el resto, Kevin es el de siempre.
@@ -173,7 +170,7 @@ class _PantallaCentrosState extends State<PantallaCentros> {
     return ValueListenableBuilder<Sesion?>(valueListenable: sesion.actual, builder: (context, actual, _) {
       final buscador = actual != null && rolesBuscarVacantes.contains(actual.usuario.rol);
       if (!buscador) return _panelServicios();
-      final altoMaximo = MediaQuery.sizeOf(context).height * 0.85 - 60;
+      final altoMaximo = MediaQuery.sizeOf(context).height * 0.85 - BarraKevin.alto(context);
       return ConstrainedBox(constraints: BoxConstraints(maxHeight: altoMaximo), child: Column(
         mainAxisSize: MainAxisSize.min, children: [
           Padding(padding: const EdgeInsets.fromLTRB(14, 10, 14, 0), child: SizedBox(width: double.infinity,
@@ -213,7 +210,7 @@ class _PantallaCentrosState extends State<PantallaCentros> {
         if (_verLista)
           // Lista: la barra queda fija arriba y la lista pasa por debajo.
           SafeArea(bottom: false, child: Stack(children: [
-            Padding(padding: const EdgeInsets.only(top: 72), child: _conCentros((centros) => ListaCentros(
+            Padding(padding: EdgeInsets.only(top: 12 + BarraKevin.alto(context)), child: _conCentros((centros) => ListaCentros(
               centros: centros, alAbrir: _abrirCentro,
               cabecera: [TituloLista(titulo: tr(context, 'centros'),
                 recuento: tr(context, 'numResultados', {'cantidad': centros.length}))]))),
@@ -229,18 +226,17 @@ class _PantallaCentrosState extends State<PantallaCentros> {
             alSeleccionar: (centro) => mostrarTarjetaCentro(context, centro, _abrirCentro)))),
           Positioned(top: 0, left: 0, right: 0, child: SafeArea(bottom: false, child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: _limitarAncho(context, Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              // Al abrir Kevin, la barra crece hacia abajo con las preguntas dentro.
-              _barra(flotante: true),
-              if (!_kevinAbierto) ...[const SizedBox(height: 10), _chipSinUbicacion()],
-            ]))))),
+            // Al abrir Kevin, la barra crece hacia abajo con las preguntas dentro.
+            child: _limitarAncho(context, _barra(flotante: true))))),
         ],
-        // Con el panel cerrado: la píldora para cambiar entre mapa y lista.
-        if (!_kevinAbierto)
+        // Con el panel cerrado: en la lista, la píldora para volver al mapa.
+        if (!_kevinAbierto && _verLista)
           Positioned(left: 0, right: 0, bottom: 16 + abajo, child: Center(child: PildoraFlotante(
-            icono: _verLista ? Icons.map_outlined : Icons.list,
-            texto: tr(context, _verLista ? 'verMapa' : 'verLista'),
-            alPulsar: () => setState(() => _verLista = !_verLista)))),
+            icono: Icons.map_outlined, texto: tr(context, 'verMapa'),
+            alPulsar: () => setState(() => _verLista = false)))),
+        // En el móvil, Kevin flota abajo a la izquierda (en la lista, por encima de la píldora).
+        if (!_kevinAbierto && !esPantallaAmplia(context))
+          Positioned(left: 16, bottom: (_verLista ? 80 : 16) + abajo, child: _botonKevin()),
       ]),
     );
   }

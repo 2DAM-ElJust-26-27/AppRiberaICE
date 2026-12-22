@@ -26,7 +26,7 @@ class ContenidoServicio extends StatelessWidget {
       AccionesFicha(contactos: servicio.contactos),
       Seccion(tr(context, 'paraQuien'), [Padding(padding: const EdgeInsets.only(top: 4), child: Wrap(
         spacing: 8, runSpacing: 4, children: [
-        for (final colectivo in servicio.colectivos) Chip(label: Text(colectivo.nombre))]))]),
+        for (final colectivo in servicio.colectivos) Chip(label: Text(colectivo.nombre, softWrap: true, maxLines: 3))]))]),
       dato(tr(context, 'viaAcceso'), servicio.viaAcceso),
       dato(tr(context, 'cobertura'), servicio.cobertura),
       dato(tr(context, 'observaciones'), servicio.observaciones),

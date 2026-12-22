@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:connectant_ribera/config/configuracion_letra.dart';
 import 'package:connectant_ribera/domain/entities/centro.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
 import 'package:connectant_ribera/ui/widgets/centros/atribucion_mapa.dart';
@@ -60,7 +61,7 @@ class _MapaCentrosState extends State<MapaCentros> {
           ]),
         ]),
       // Abajo, para no quedar tapado por los filtros que flotan arriba.
-      if (widget.mapaBaseFalla) Positioned(left: 8, right: 72, bottom: 84 + abajo,
+      if (widget.mapaBaseFalla) Positioned(left: 8, right: 72, bottom: (letraAmpliada(context) ? 116 : 84) + abajo,
         child: AvisoMapa(alVerLista: widget.alVerLista)),
       // Crédito de OpenStreetMap, abajo a la derecha.
       Positioned(right: 8, bottom: 8 + abajo, child: const AtribucionMapa()),

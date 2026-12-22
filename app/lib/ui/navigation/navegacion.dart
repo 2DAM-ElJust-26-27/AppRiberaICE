@@ -38,18 +38,18 @@ class Navegacion {
   );
 
   /// Abre la ficha de una vacante (protegida: solo buscadores de empleo).
-  void abrirVacante(BuildContext context, int id) => abrirPantalla(context, FichaVacante(sesion: admin.sesion,
+  void abrirVacante(BuildContext context, int id) => abrirFicha(context, FichaVacante(sesion: admin.sesion,
     repositorio: vacantes, id: id, abrirCentro: abrirCentro, abrirEntidad: abrirEntidad));
 
   /// Abre una ficha de centro e inyecta sus enlaces a otras fichas.
-  void abrirCentro(BuildContext context, int id) => abrirPantalla(context,
+  void abrirCentro(BuildContext context, int id) => abrirFicha(context,
     FichaCentro(repositorio: centros, id: id, abrirEntidad: abrirEntidad, abrirServicio: abrirServicio));
 
   /// Abre una ficha de servicio con los enlaces necesarios.
-  void abrirServicio(BuildContext context, int id) => abrirPantalla(context,
+  void abrirServicio(BuildContext context, int id) => abrirFicha(context,
     FichaServicio(repositorio: servicios, id: id, abrirCentro: abrirCentro, abrirEntidad: abrirEntidad));
 
   /// Abre una ficha de entidad con los enlaces necesarios.
-  void abrirEntidad(BuildContext context, int id) => abrirPantalla(context,
+  void abrirEntidad(BuildContext context, int id) => abrirFicha(context,
     FichaEntidad(repositorio: entidades, id: id, abrirCentro: abrirCentro, abrirServicio: abrirServicio));
 }

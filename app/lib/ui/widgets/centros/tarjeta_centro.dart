@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:connectant_ribera/domain/entities/centro.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
+import 'package:connectant_ribera/ui/widgets/common/tarjeta_flotante.dart';
 
 /// Abre la tarjeta inferior; al seleccionar, cierra la tarjeta y delega la ficha.
 void mostrarTarjetaCentro(BuildContext context, Centro centro, ValueChanged<int> alAbrir) {
@@ -24,10 +25,10 @@ void mostrarTarjetaCentro(BuildContext context, Centro centro, ValueChanged<int>
   );
 }
 
-/// Ancho de las hojas inferiores: completo en el móvil y como máximo 560 en pantallas grandes.
+/// Ancho de las hojas inferiores: completo en el móvil y como Kevin en pantallas amplias.
 BoxConstraints limitesHojaInferior(BuildContext context) {
   final ancho = MediaQuery.sizeOf(context).width;
-  return BoxConstraints(maxWidth: ancho >= 840 ? 560 : ancho);
+  return BoxConstraints(maxWidth: esPantallaAmplia(context) ? anchoMaximoTarjeta : ancho);
 }
 
 class _TarjetaCentro extends StatelessWidget {
@@ -74,7 +75,7 @@ class _TarjetaCentro extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Chip(
                   avatar: Icon(Icons.category_outlined, size: 18, color: tema.colorScheme.primary),
-                  label: Text(centro.tipo!.nombre),
+                  label: Text(centro.tipo!.nombre, softWrap: true, maxLines: 3),
                 ),
               ),
             if (direccion.isNotEmpty)

@@ -8,6 +8,7 @@ import 'package:connectant_ribera/domain/entities/referencia.dart';
 import 'package:connectant_ribera/domain/entities/vacante.dart';
 import 'package:connectant_ribera/domain/repositories/repositorio_vacantes.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
+import 'package:connectant_ribera/ui/widgets/common/fila_botones.dart';
 import 'package:connectant_ribera/ui/widgets/common/indicador_carga.dart';
 import 'package:connectant_ribera/ui/widgets/common/mensaje_error.dart';
 import 'package:connectant_ribera/ui/widgets/common/tarjeta_lista.dart';
@@ -123,26 +124,24 @@ class _PanelVacantesState extends State<PanelVacantes> {
     const estilo = ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(44, 46)),
       textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 15, fontWeight: FontWeight.bold)));
     if (resultados) {
-      return Row(children: [
-        Expanded(child: OutlinedButton.icon(onPressed: () => _paso >= 2 ? _irAlPaso(_paso - 1)
+      return FilaBotones(
+        primero: OutlinedButton.icon(onPressed: () => _paso >= 2 ? _irAlPaso(_paso - 1)
             : setState(() => _verResultados = false),
-          style: estilo, icon: const Icon(Icons.arrow_back), label: Text(tr(context, 'atras')))),
-        const SizedBox(width: 8),
-        Expanded(child: OutlinedButton(onPressed: _reiniciar, style: estilo,
-          child: Text(tr(context, 'reiniciar'), textAlign: TextAlign.center))),
-      ]);
+          style: estilo, icon: const Icon(Icons.arrow_back), label: Text(tr(context, 'atras'))),
+        segundo: OutlinedButton(onPressed: _reiniciar, style: estilo,
+          child: Text(tr(context, 'reiniciar'), textAlign: TextAlign.center)),
+      );
     }
-    return Row(children: [
-      if (_paso > 0) ...[
-        IconButton.outlined(tooltip: tr(context, 'atras'), onPressed: () => _irAlPaso(_paso - 1),
-          style: IconButton.styleFrom(fixedSize: const Size(46, 46)), icon: const Icon(Icons.arrow_back)),
-        const SizedBox(width: 8),
-      ],
-      Expanded(flex: 2, child: OutlinedButton(onPressed: () => _responder(null), style: estilo,
-        child: Text(tr(context, 'cualquiera')))),
-      const SizedBox(width: 8),
-      Expanded(flex: 3, child: FilledButton(onPressed: () => setState(() => _verResultados = true), style: estilo,
-        child: Text(tr(context, 'verVacantes', {'cantidad': cantidad}), textAlign: TextAlign.center, maxLines: 2))),
-    ]);
+    return FilaBotones(
+      inicio: _paso == 0 ? null : IconButton.outlined(tooltip: tr(context, 'atras'),
+        onPressed: () => _irAlPaso(_paso - 1),
+        style: IconButton.styleFrom(fixedSize: const Size(46, 46)), icon: const Icon(Icons.arrow_back)),
+      anchoPrimero: 2,
+      primero: OutlinedButton(onPressed: () => _responder(null), style: estilo,
+        child: Text(tr(context, 'cualquiera'))),
+      anchoSegundo: 3,
+      segundo: FilledButton(onPressed: () => setState(() => _verResultados = true), style: estilo,
+        child: Text(tr(context, 'verVacantes', {'cantidad': cantidad}), textAlign: TextAlign.center, maxLines: 2)),
+    );
   }
 }

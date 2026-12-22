@@ -7,6 +7,7 @@ import 'package:connectant_ribera/domain/entities/rol.dart';
 import 'package:connectant_ribera/domain/entities/usuario.dart';
 import 'package:connectant_ribera/domain/repositories/repositorio_admin.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
+import 'package:connectant_ribera/ui/navigation/abrir_pantalla.dart';
 import 'package:connectant_ribera/ui/screens/admin/formulario_centro.dart';
 import 'package:connectant_ribera/ui/sesion/gestor_sesion.dart';
 import 'package:connectant_ribera/ui/sesion/pantalla_protegida.dart';
@@ -44,7 +45,7 @@ class _ContenidoState extends State<_Contenido> {
   }
 
   Future<void> _abrirFormulario(Centro? centro) async {
-    final guardado = await Navigator.push<bool>(context, MaterialPageRoute(builder: (context) => FormularioCentro(
+    final guardado = await Navigator.push<bool>(context, RutaPantalla(builder: (context) => FormularioCentro(
       sesion: widget.sesion, repositorio: widget.repositorio, usuario: widget.usuario, centro: centro)));
     if (guardado == true) _recargar();
   }

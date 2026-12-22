@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:connectant_ribera/domain/entities/referencia.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
 import 'package:connectant_ribera/ui/widgets/asistente/iconos_opciones.dart';
+import 'package:connectant_ribera/ui/widgets/common/fila_botones.dart';
 
 /// Opciones visibles antes de pulsar «Ver más opciones».
 const int opcionesVisibles = 6;
@@ -55,18 +56,16 @@ List<Widget> preguntaAsistente(BuildContext context, {
 /// Botones fijos de abajo: Atrás (si hay), Cualquiera y Ver los N servicios.
 Widget botonesPregunta(BuildContext context, {required int paso, required int cantidad,
   required VoidCallback alRetroceder, required VoidCallback alCualquiera, required VoidCallback alVerResultados}) {
-  return Row(children: [
-    if (paso > 0) ...[
-      IconButton.outlined(tooltip: tr(context, 'atras'), onPressed: alRetroceder,
-        style: IconButton.styleFrom(fixedSize: const Size(46, 46)), icon: const Icon(Icons.arrow_back)),
-      const SizedBox(width: 8),
-    ],
-    Expanded(flex: 2, child: OutlinedButton(onPressed: alCualquiera, style: _compacto,
-      child: Text(tr(context, 'cualquiera')))),
-    const SizedBox(width: 8),
-    Expanded(flex: 3, child: FilledButton(onPressed: alVerResultados, style: _compacto,
-      child: Text(tr(context, 'verServicios', {'cantidad': cantidad}), textAlign: TextAlign.center, maxLines: 2))),
-  ]);
+  return FilaBotones(
+    inicio: paso == 0 ? null : IconButton.outlined(tooltip: tr(context, 'atras'), onPressed: alRetroceder,
+      style: IconButton.styleFrom(fixedSize: const Size(46, 46)), icon: const Icon(Icons.arrow_back)),
+    anchoPrimero: 2,
+    primero: OutlinedButton(onPressed: alCualquiera, style: _compacto,
+      child: Text(tr(context, 'cualquiera'))),
+    anchoSegundo: 3,
+    segundo: FilledButton(onPressed: alVerResultados, style: _compacto,
+      child: Text(tr(context, 'verServicios', {'cantidad': cantidad}), textAlign: TextAlign.center, maxLines: 2)),
+  );
 }
 
 /// Una opción con el icono de lo que representa. La marcada lleva fondo, borde grueso,

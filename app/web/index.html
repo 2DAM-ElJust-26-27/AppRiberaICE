@@ -4,13 +4,25 @@
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- viewport-fit=cover: la app ocupa también la zona de la isla y de la barra de inicio del iPhone.
+       Flutter (3.50 o posterior) conserva este valor y da a SafeArea los márgenes reales. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- Añadida a la pantalla de inicio: sin barras de Safari y con el mapa bajo la barra de estado. -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ribera">
   <meta name="description" content="Connectant la Ribera · directori de serveis socials i comunitaris de la Ribera.">
-  <meta name="theme-color" content="#2E7D5B">
+  <meta name="theme-color" content="#F2EFE9">
   <title>Connectant la Ribera</title>
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="icons/Icon-maskable-192.png">
   <link rel="manifest" href="manifest.json">
+  <style>
+    /* Dentro del navegador, Safari pinta sus franjas con el color del body: el tono de tierra del mapa.
+       En la pantalla de inicio no se pone, porque taparía el mapa bajo la barra de estado. */
+    @media (display-mode: browser) { body { background-color: #F2EFE9; } }
+  </style>
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>

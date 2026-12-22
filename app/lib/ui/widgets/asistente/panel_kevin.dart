@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:connectant_ribera/domain/entities/referencia.dart';
 import 'package:connectant_ribera/domain/entities/servicio.dart';
 import 'package:connectant_ribera/domain/logic/logica_asistente.dart';
-import 'package:connectant_ribera/ui/l10n/textos.dart';
+import 'package:connectant_ribera/ui/widgets/asistente/barra_kevin.dart';
 import 'package:connectant_ribera/ui/widgets/common/indicador_carga.dart';
 import 'package:connectant_ribera/ui/widgets/common/mensaje_error.dart';
 import 'package:connectant_ribera/ui/widgets/asistente/pregunta_asistente.dart';
@@ -37,7 +37,7 @@ class PanelKevin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Barra + preguntas: como máximo el 85 % de la pantalla. Lo que no cabe se desplaza.
-    final altoMaximo = MediaQuery.sizeOf(context).height * 0.85 - 60;
+    final altoMaximo = MediaQuery.sizeOf(context).height * 0.85 - BarraKevin.alto(context);
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: altoMaximo),
       child: FutureBuilder<List<Servicio>>(

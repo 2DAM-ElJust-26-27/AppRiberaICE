@@ -1,4 +1,4 @@
-/// Botón flotante verde oscuro, centrado abajo («Ver la lista» / «Ver el mapa»).
+/// Botón flotante verde oscuro, centrado abajo («Ver el mapa»).
 library;
 
 import 'package:flutter/material.dart';

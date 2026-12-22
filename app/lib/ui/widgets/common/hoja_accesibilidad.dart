@@ -1,11 +1,13 @@
 /// Hoja inferior con las opciones de accesibilidad.
 ///
-/// El alto contraste funciona. La mida de letra y el idioma se muestran
-/// desactivados con la etiqueta «Próximamente»: se verán, pero aún no se pueden cambiar.
+/// Alto contraste, tamaño de letra e idioma. Cada cambio se aplica al momento en toda la
+/// app, también en esta hoja, y dura hasta que se cierra la app.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:connectant_ribera/config/configuracion_contraste.dart';
+import 'package:connectant_ribera/config/configuracion_idioma.dart';
+import 'package:connectant_ribera/config/configuracion_letra.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
 import 'package:connectant_ribera/ui/widgets/centros/tarjeta_centro.dart';
 
@@ -52,15 +54,20 @@ class _HojaAccesibilidad extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          _OpcionProximamente(
-            titulo: tr(context, 'tamanoLetra'),
-            opciones: [tr(context, 'letraNormal'), tr(context, 'letraGrande'), tr(context, 'letraMuyGrande')],
+          _GrupoOpciones<TamanoLetra>(
+            titulo: tr(context, 'tamanoLetra'), valor: tamanoLetra,
+            opciones: {
+              TamanoLetra.normal: tr(context, 'letraNormal'),
+              TamanoLetra.grande: tr(context, 'letraGrande'),
+              TamanoLetra.muyGrande: tr(context, 'letraMuyGrande'),
+            },
           ),
           const SizedBox(height: 16),
-          const _OpcionProximamente(titulo: null, opciones: ['Valencià', 'Castellano']),
-          const SizedBox(height: 8),
-          Text(tr(context, 'proximamenteDetalle'), style: tema.textTheme.bodyMedium
-            ?.copyWith(color: esquema.onSurfaceVariant)),
+          // Cada idioma se escribe en su propio idioma, para que quien lo busca lo reconozca.
+          _GrupoOpciones<Locale>(
+            titulo: tr(context, 'idioma'), valor: idioma,
+            opciones: {const Locale('ca'): 'Valencià', const Locale('es'): 'Castellano'},
+          ),
           const SizedBox(height: 20),
           FilledButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'hecho'))),
         ]),
@@ -69,36 +76,34 @@ class _HojaAccesibilidad extends StatelessWidget {
   }
 }
 
-/// Grupo de opciones visible pero desactivado, con la etiqueta «Próximamente».
-/// Si [titulo] es null se usa «Idioma».
-class _OpcionProximamente extends StatelessWidget {
-  final String? titulo;
-  final List<String> opciones;
-  const _OpcionProximamente({required this.titulo, required this.opciones});
+/// Título y botones para elegir una sola opción. Al pulsar una, cambia [valor] y la app se actualiza.
+class _GrupoOpciones<T extends Object> extends StatelessWidget {
+  final String titulo;
+  final ValueNotifier<T> valor;
+  final Map<T, String> opciones;
+  const _GrupoOpciones({required this.titulo, required this.valor, required this.opciones});
 
   @override
   Widget build(BuildContext context) {
     final esquema = Theme.of(context).colorScheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        Text(titulo ?? tr(context, 'idioma'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-          decoration: BoxDecoration(color: esquema.secondaryContainer, borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: esquema.outlineVariant)),
-          child: Text(tr(context, 'proximamente'),
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: esquema.onSecondaryContainer)),
-        ),
-      ]),
+      Semantics(header: true, child: Text(titulo,
+        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
       const SizedBox(height: 8),
-      // onSelectionChanged null = desactivado: se ve la opción, pero no se puede cambiar.
-      SegmentedButton<int>(
-        segments: [for (var i = 0; i < opciones.length; i++)
-          ButtonSegment(value: i, label: Text(opciones[i]))],
-        selected: const {0},
-        showSelectedIcon: false,
-        onSelectionChanged: null,
+      ValueListenableBuilder<T>(
+        valueListenable: valor,
+        builder: (context, actual, _) => SegmentedButton<T>(
+          segments: [for (final opcion in opciones.entries)
+            ButtonSegment(value: opcion.key, label: Text(opcion.value, textAlign: TextAlign.center))],
+          selected: {actual},
+          showSelectedIcon: false,
+          // La elegida va en blanco sobre verde oscuro: se distingue también en alto contraste.
+          style: SegmentedButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            selectedBackgroundColor: esquema.primary, selectedForegroundColor: esquema.onPrimary),
+          onSelectionChanged: (seleccion) => valor.value = seleccion.first,
+        ),
       ),
     ]);
   }

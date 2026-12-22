@@ -3,9 +3,13 @@
 /// Los botones de la cuenta y de accesibilidad siguen a la derecha.
 library;
 
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:connectant_ribera/config/configuracion_letra.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
 import 'package:connectant_ribera/ui/widgets/common/boton_accesibilidad.dart';
+import 'package:connectant_ribera/ui/widgets/common/tarjeta_flotante.dart';
 
 class BarraKevin extends StatelessWidget {
   /// Respuestas ya confirmadas («Persones majors · Sueca»). Vacío: aún no hay filtros.
@@ -24,6 +28,15 @@ class BarraKevin extends StatelessWidget {
   const BarraKevin({super.key, required this.resumen, required this.abierto, required this.alAbrir,
     required this.alQuitarFiltros, this.flotante = true, this.desplegado, this.botonCuenta});
 
+  /// La fila comparte el ancho con los botones: su letra crece solo hasta aquí, para no
+  /// partir las palabras. Dentro de Kevin los textos sí crecen del todo.
+  static TextScaler _escala(BuildContext context) =>
+    MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+
+  /// Alto de la fila de arriba. Con la letra ampliada crece para que quepan dos líneas.
+  static double alto(BuildContext context) => letraAmpliada(context)
+    ? max(60, _escala(context).scale(17) * 3 + 8) : 60;
+
   @override
   Widget build(BuildContext context) {
     final esquema = Theme.of(context).colorScheme;
@@ -37,7 +50,7 @@ class BarraKevin extends StatelessWidget {
         side: BorderSide(color: esquema.outlineVariant)),
       clipBehavior: Clip.antiAlias,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        SizedBox(height: 60, child: _fila(context, esquema, conFiltros)),
+        SizedBox(height: alto(context), child: _fila(context, esquema, conFiltros)),
         // Despliegue animado en los dos sentidos: al abrir crece hacia abajo
         // y al cerrar se recoge hacia arriba (el contenido se ve mientras se recoge).
         AnimatedSwitcher(
@@ -63,6 +76,8 @@ class BarraKevin extends StatelessWidget {
 
   /// La fila de siempre: Kevin, el texto, la flecha, la «x» y el botón de accesibilidad.
   Widget _fila(BuildContext context, ColorScheme esquema, bool conFiltros) {
+    // En el móvil el dibujo de Kevin es un botón aparte, abajo a la izquierda del mapa.
+    final conDibujo = esPantallaAmplia(context);
     return Row(children: [
           // Toda la parte izquierda abre a Kevin.
           Expanded(child: Semantics(
@@ -72,14 +87,17 @@ class BarraKevin extends StatelessWidget {
             child: InkWell(
               onTap: alAbrir,
               child: Padding(
-                padding: const EdgeInsets.only(left: 10, right: 4),
+                padding: EdgeInsets.only(left: conDibujo ? 10 : 18, right: 4),
                 child: Row(children: [
-                  CircleAvatar(radius: 20, backgroundColor: esquema.primary,
-                    child: Icon(Icons.support_agent, color: esquema.onPrimary, size: 22)),
-                  const SizedBox(width: 12),
+                  if (conDibujo) ...[
+                    CircleAvatar(radius: 20, backgroundColor: esquema.primary,
+                      child: Icon(Icons.support_agent, color: esquema.onPrimary, size: 22)),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(child: Text(
                     conFiltros ? resumen : tr(context, 'preguntaKevin'),
-                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    maxLines: letraAmpliada(context) ? 2 : 1, overflow: TextOverflow.ellipsis,
+                    textScaler: _escala(context),
                     style: TextStyle(fontSize: 17, color: esquema.onSurface,
                       fontWeight: conFiltros ? FontWeight.bold : FontWeight.normal),
                   )),
