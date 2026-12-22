@@ -64,6 +64,20 @@ class AdminTest {
     }
 
     @Test
+    void despresDeCincFalladesElLoginEsBloqueja() throws Exception {
+        Map<String, String> dolentes = Map.of("correu", "ningu@ribera.local", "contrasenya", "dolenta");
+        for (int i = 0; i < 5; i++) {
+            assertEquals(401, peticio("POST", "/api/auth/login", null, dolentes).statusCode());
+        }
+        HttpResponse<String> r = peticio("POST", "/api/auth/login", null, dolentes);
+        assertEquals(429, r.statusCode());
+        assertTrue(cos(r).get("error").asString().startsWith("Massa intents"));
+        assertTrue(r.headers().firstValueAsLong("Retry-After").orElse(0) > 0);
+        // els altres comptes continuen entrant
+        token("persona@ribera.local", DEMO);
+    }
+
+    @Test
     void senseTokenOAmbTokenFalsEs401() throws Exception {
         assertEquals(401, peticio("GET", "/api/admin/centres", null, null).statusCode());
         assertEquals(401, peticio("GET", "/api/admin/centres", "no.es.un.token", null).statusCode());

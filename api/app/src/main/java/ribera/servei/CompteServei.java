@@ -19,33 +19,46 @@ import java.sql.SQLException;
 public class CompteServei {
 
     private static final String INCORRECTES = "Correu o contrasenya incorrectes";
+    private static final int CORREU_MAXIM = 200;   // la mida de la columna
 
     private final DataSource dades;
     private final UsuariRepositori usuaris;
     private final PasswordEncoder xifrador;
     private final TokenServei tokens;
+    private final LimitIntents limit;
 
-    public CompteServei(DataSource dades, UsuariRepositori usuaris, PasswordEncoder xifrador, TokenServei tokens) {
+    public CompteServei(DataSource dades, UsuariRepositori usuaris, PasswordEncoder xifrador, TokenServei tokens,
+                        LimitIntents limit) {
         this.dades = dades;
         this.usuaris = usuaris;
         this.xifrador = xifrador;
         this.tokens = tokens;
+        this.limit = limit;
     }
 
-    /** Comprova el correu i la contrasenya. Davant d'un error no diu quin dels dos falla. */
-    public Sessio login(Credencials credencials) throws SQLException {
+    /** Comprova el correu i la contrasenya. Davant d'un error no diu quin dels dos falla. La IP és per al límit d'intents. */
+    public Sessio login(Credencials credencials, String ip) throws SQLException {
         if (credencials == null || credencials.correu() == null || credencials.contrasenya() == null) {
             throw new CredencialsIncorrectesException(INCORRECTES);
         }
+        String correu = credencials.correu().trim();
+        if (correu.length() > CORREU_MAXIM) {
+            throw new CredencialsIncorrectesException(INCORRECTES);
+        }
+        limit.compta(correu, ip);
         try (Connection connexio = dades.getConnection()) {
-            Usuari u = usuaris.perCorreu(connexio, credencials.correu().trim());
+            Usuari u = usuaris.perCorreu(connexio, correu);
             if (u == null || !xifrador.matches(credencials.contrasenya(), usuaris.hash(connexio, u.id()))) {
                 throw new CredencialsIncorrectesException(INCORRECTES);
             }
+            limit.oblida(correu, ip);
             if (!Boolean.TRUE.equals(u.actiu())) {
                 throw new CredencialsIncorrectesException("Aquest compte està desactivat");
             }
             return new Sessio(tokens.per(u), u);
+        } catch (SQLException e) {
+            limit.oblida(correu, ip);   // la BD ha fallat: no és un intent incorrecte
+            throw e;
         }
     }
 

@@ -3,6 +3,7 @@ package ribera.controlador;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -14,6 +15,7 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import ribera.servei.ConflicteException;
 import ribera.servei.CredencialsIncorrectesException;
+import ribera.servei.MassaIntentsException;
 import ribera.servei.NoTrobatException;
 import ribera.servei.ParametreInvalidException;
 import ribera.servei.SensePermisException;
@@ -27,6 +29,7 @@ import java.util.Map;
  *   400  paràmetre o formulari no vàlid    404  no existeix (registre o ruta)
  *   401  sense sessió o login incorrecte   403  el rol o l'àmbit no ho permet
  *   409  xoca amb les dades (correu repetit, registres relacionats...)
+ *   429  massa logins incorrectes seguits
  *   503  la base de dades no respon (sense detalls interns)
  *   500  qualsevol altre error inesperat (sense detalls interns)
  */
@@ -55,6 +58,14 @@ public class ErrorsHttp {
     @ExceptionHandler(CredencialsIncorrectesException.class)
     public ResponseEntity<Map<String, String>> credencials(CredencialsIncorrectesException e) {
         return error(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
+    /** Retry-After: els segons que cal esperar. */
+    @ExceptionHandler(MassaIntentsException.class)
+    public ResponseEntity<Map<String, String>> massaIntents(MassaIntentsException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.segons()))
+                .body(Map.of("error", e.getMessage()));
     }
 
     @ExceptionHandler(SensePermisException.class)

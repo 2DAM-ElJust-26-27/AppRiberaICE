@@ -3,6 +3,7 @@ package ribera.controlador;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -40,9 +41,10 @@ public class CompteControlador {
     }
 
     @PostMapping("/login")
-    @Operation(summary = "Iniciar sessió", description = "Torna el token per a la capçalera Authorization: Bearer.")
-    public Sessio login(@RequestBody Credencials credencials) throws SQLException {
-        return servei.login(credencials);
+    @Operation(summary = "Iniciar sessió", description = "Torna el token per a la capçalera Authorization: Bearer. "
+            + "Després de 5 intents incorrectes respon 429 durant 5 minuts.")
+    public Sessio login(@RequestBody Credencials credencials, HttpServletRequest peticio) throws SQLException {
+        return servei.login(credencials, peticio.getRemoteAddr());
     }
 
     @PostMapping("/registre")

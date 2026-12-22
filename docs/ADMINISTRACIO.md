@@ -98,14 +98,15 @@ A la BD no es toca cap taula existent: els desactivats es guarden a la taula nov
 ## Usuaris de prova
 
 En arrancar, l'API crea l'**admin de plataforma** si la taula està buida. Amb `USUARIS_DEMO=true`
-(per defecte a `docker-compose.yml`) també crea un usuari de prova de cada rol:
+(per defecte a `docker-compose.yml`) i una `USUARIS_DEMO_CONTRASENYA` pròpia també crea un usuari de
+prova de cada rol. Amb la contrasenya que està escrita al repositori no els crea (ho avisa al registre):
 
 | Correu | Contrasenya | Rol |
 | --- | --- | --- |
 | `admin@ribera.local` | `admin1234` | Admin plataforma |
-| `ajuntament@ribera.local` | `ribera1234` | Admin ajuntament de **Sueca** |
-| `entitat@ribera.local` | `ribera1234` | Admin de l'entitat titular de més centres |
-| `persona@ribera.local` | `ribera1234` | Buscador d'ocupació |
+| `ajuntament@ribera.local` | la vostra | Admin ajuntament de **Sueca** |
+| `entitat@ribera.local` | la vostra | Admin de l'entitat titular de més centres |
+| `persona@ribera.local` | la vostra | Buscador d'ocupació |
 
 Amb `DADES_DEMO=true` (també per defecte a Docker) es crea el **centre de prova**
 «Centre de proves (placeholder)» a Sueca, de l'entitat de `entitat@ribera.local`, amb punt al mapa,
@@ -115,7 +116,9 @@ esborrar des de l'administració i no es tornen a crear si ja n'hi ha.
 
 Es canvien amb les variables `ADMIN_CORREU`, `ADMIN_CONTRASENYA`, `USUARIS_DEMO`, `DADES_DEMO`,
 `USUARIS_DEMO_CONTRASENYA` i `JWT_SECRET` (en un `.env` al costat de `docker-compose.yml`).
-Fora de classe: `USUARIS_DEMO=false` i una `JWT_SECRET` pròpia d'almenys 32 caràcters.
+Fora de classe: `USUARIS_DEMO=false` i una `JWT_SECRET` pròpia d'almenys 32 caràcters. Si `JWT_SECRET`
+és la del repositori, l'API en genera una d'aleatòria: funciona, però cal tornar a entrar a cada reinici.
+Els usuaris que ja existixen a la BD no es toquen: es canvien o s'esborren des de l'app.
 
 ## Com funciona la sessió
 
@@ -135,6 +138,8 @@ App                                   API (Spring Security)                     
 
 - **Token JWT** signat amb `JWT_SECRET` (HS256). Porta l'id de l'usuari i el rol, i caduca al
   cap de `JWT_HORES` (8 per defecte). El servidor no guarda sessions.
+- **Límit d'intents**: després de 5 logins incorrectes amb el mateix correu i la mateixa IP, `429`
+  durant 5 minuts (`LimitIntents`, en memòria).
 - **Dos controls a l'API**:
   1. `SeguretatConfig` (Spring Security) decidix quins rols poden entrar a cada ruta.
   2. Cada servei comprova l'**àmbit**: el municipi de l'ajuntament i l'entitat de l'entitat, llegits

@@ -40,10 +40,12 @@ services:
       # Orígens que poden cridar l'API des del navegador (Flutter web). «*» = qualsevol
       CORS_ORIGENS: "${CORS_ORIGENS:-*}"
       # Administració (vegeu docs/ADMINISTRACIO.md). Canvieu-les fora de classe!
+      # Si JWT_SECRET és aquesta clau pública, l'API en genera una d'aleatòria a cada arrancada
       JWT_SECRET: "${JWT_SECRET:-canvieu-aquesta-clau-de-classe-de-32-caracters}"
       ADMIN_CORREU: "${ADMIN_CORREU:-admin@ribera.local}"
       ADMIN_CONTRASENYA: "${ADMIN_CONTRASENYA:-admin1234}"
-      # Un usuari de prova de cada rol (ajuntament@, entitat@, persona@ribera.local)
+      # Un usuari de prova de cada rol (ajuntament@, entitat@, persona@ribera.local).
+      # Amb la contrasenya pública d'ací NO es creen: poseu-ne una de pròpia al .env
       USUARIS_DEMO: "${USUARIS_DEMO:-true}"
       USUARIS_DEMO_CONTRASENYA: "${USUARIS_DEMO_CONTRASENYA:-ribera1234}"
       # Centre de prova (placeholder) i vacants de prova

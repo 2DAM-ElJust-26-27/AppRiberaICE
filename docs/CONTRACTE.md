@@ -114,7 +114,7 @@ Les rutes `/api/admin/**`, `/api/auth/jo` i `/api/auth/contrasenya` necessiten l
 
 ```http
 POST /api/auth/login
-{"correu": "ajuntament@ribera.local", "contrasenya": "ribera1234"}
+{"correu": "ajuntament@ribera.local", "contrasenya": "la-vostra"}
 ```
 
 ```json
@@ -124,6 +124,9 @@ POST /api/auth/login
              "rol": "ADMIN_AJUNTAMENT", "municipi": {"id": 40, "nom": "Sueca"}, "actiu": true}
 }
 ```
+
+Després de 5 intents incorrectes amb el mateix correu des de la mateixa IP: `429` durant 5 minuts, amb
+`{"error": "Massa intents. Torna-ho a provar d'ací a 5 min"}` i la capçalera `Retry-After` (segons).
 
 `POST /api/auth/registre` amb `{"nom", "correu", "contrasenya"}` torna el mateix (201), sempre amb
 `"rol": "BUSCADOR_OCUPACIO"`. La contrasenya ha de tindre entre 8 i 72 caràcters.

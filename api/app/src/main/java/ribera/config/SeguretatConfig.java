@@ -1,6 +1,8 @@
 package ribera.config;
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,6 +27,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
@@ -42,6 +45,8 @@ import io.swagger.v3.oas.annotations.security.SecurityScheme;
 @Configuration
 @SecurityScheme(name = "token", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
 public class SeguretatConfig {
+
+    private static final Logger registre = LoggerFactory.getLogger(SeguretatConfig.class);
 
     private static final String PLATAFORMA = "ADMIN_PLATAFORMA";
     private static final String AJUNTAMENT = "ADMIN_AJUNTAMENT";
@@ -109,8 +114,19 @@ public class SeguretatConfig {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * Clau que firma els tokens. Amb la clau pública del repositori qualsevol podria fabricar un token
+     * d'administrador: en eixe cas se'n genera una aleatòria, que dura fins que es reinicia l'API.
+     */
     @Bean
     public SecretKey clauJwt(@Value("${ribera.jwt.secret}") String secret) {
+        if (ValorsPublics.esClauJwt(secret)) {
+            registre.warn("JWT_SECRET té el valor públic del repositori: s'usa una clau aleatòria. "
+                    + "Les sessions es tancaran cada vegada que es reinicie l'API. Poseu una JWT_SECRET pròpia.");
+            byte[] aleatoria = new byte[32];
+            new SecureRandom().nextBytes(aleatoria);
+            return new SecretKeySpec(aleatoria, "HmacSHA256");
+        }
         byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
         if (bytes.length < 32) {
             throw new IllegalStateException("JWT_SECRET ha de tindre almenys 32 caràcters");

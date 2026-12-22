@@ -22,6 +22,7 @@ import java.sql.SQLException;
  *  1. Si no hi ha cap usuari, crea l'admin de plataforma amb ADMIN_CORREU i ADMIN_CONTRASENYA.
  *     Des d'ell es creen els altres usuaris a la pantalla «Usuaris».
  *  2. Si USUARIS_DEMO=true, crea (si no existixen) un usuari de cada rol per a provar l'app.
+ *     Amb una contrasenya que està escrita al repositori no els crea: qualsevol podria entrar.
  */
 @Component
 @Order(1)
@@ -61,9 +62,18 @@ public class InicialitzadorUsuaris implements ApplicationRunner {
             if (usuaris.compta(c) == 0 && !adminCorreu.isBlank() && !adminContrasenya.isBlank()) {
                 crea(c, "Administració de la plataforma", adminCorreu, adminContrasenya, Rol.ADMIN_PLATAFORMA, null, null);
                 registre.info("Creat l'admin de plataforma {}", adminCorreu);
+                if (ValorsPublics.esContrasenya(adminContrasenya)) {
+                    registre.warn("ADMIN_CONTRASENYA té el valor públic del repositori: "
+                            + "canvieu la contrasenya de {} des de l'app ara mateix", adminCorreu);
+                }
             }
             if (demo && !demoContrasenya.isBlank()) {
-                creaDemo(c);
+                if (ValorsPublics.esContrasenya(demoContrasenya)) {
+                    registre.warn("USUARIS_DEMO_CONTRASENYA té el valor públic del repositori: "
+                            + "no es creen els usuaris de prova. Poseu-ne una de pròpia.");
+                } else {
+                    creaDemo(c);
+                }
             }
         } catch (SQLException e) {
             if (TAULA_NO_EXISTIX.equals(e.getSQLState())) {

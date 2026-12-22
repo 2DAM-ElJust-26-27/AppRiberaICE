@@ -38,9 +38,9 @@ creeu un fitxer `.env` a l’arrel del repositori. Variables que es poden posar:
 | --- | --- | --- |
 | `PUERTO_BD` · `PUERTO_API` | 15432 · 8080 | ports de l'ordinador |
 | `ADMIN_CORREU` · `ADMIN_CONTRASENYA` | `admin@ribera.local` · `admin1234` | primer admin de plataforma |
-| `USUARIS_DEMO` · `USUARIS_DEMO_CONTRASENYA` | `true` · `ribera1234` | un usuari de prova de cada rol |
+| `USUARIS_DEMO` · `USUARIS_DEMO_CONTRASENYA` | `true` · `ribera1234` | un usuari de prova de cada rol; amb la contrasenya per defecte **no es creen**: poseu-ne una de pròpia |
 | `DADES_DEMO` | `true` | centre de prova (placeholder) i tres vacants de prova |
-| `JWT_SECRET` | clau de classe | clau dels tokens (almenys 32 caràcters); canvieu-la fora de classe |
+| `JWT_SECRET` | aleatòria | clau dels tokens (almenys 32 caràcters); sense una de pròpia, les sessions es tanquen en reiniciar l'API |
 | `CORS_ORIGENS` | `*` | orígens que poden cridar l'API des del navegador |
 
 Per exemple, per a no crear el centre ni les vacants de prova:
@@ -241,8 +241,9 @@ La consulta pública no necessita sessió.
 Iniciar sessió és opcional: el mapa, Kevin, les fitxes i el contacte funcionen sense compte.
 Centres, serveis, entitats i vacants es poden **desactivar** (no ixen a la consulta, però no s'esborren).
 
-Usuaris de prova (es creen sols amb Docker): `admin@ribera.local` / `admin1234`, i
-`ajuntament@` (Sueca), `entitat@` i `persona@ribera.local` / `ribera1234`. Amb `DADES_DEMO=true`
+Usuaris de prova: `admin@ribera.local` / `admin1234` (es crea sol si no hi ha cap usuari; canvieu-ne la
+contrasenya) i, si poseu una `USUARIS_DEMO_CONTRASENYA` pròpia al `.env`, `ajuntament@` (Sueca),
+`entitat@` i `persona@ribera.local` amb eixa contrasenya. Amb `DADES_DEMO=true` i els usuaris de prova
 també es crea un centre de prova («Centre de proves (placeholder)», a Sueca) i tres vacants de prova;
 si no els voleu, poseu `DADES_DEMO=false` al `.env`. Si la base de dades ja existia, apliqueu abans
 les taules noves (vegeu l'apartat del servidor).
