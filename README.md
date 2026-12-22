@@ -129,12 +129,13 @@ Per parar el servidor conservant les dades: `docker compose down`.
 
 Cal tindre Flutter instal·lat i Chrome disponible per a la versió web, o l’SDK d’Android i un emulador per a Android. El `pubspec.lock` actual indica Flutter >= 3.44.0 i Dart >= 3.13.0 (< 4.0.0).
 
-Una sola pantalla: el **mapa** d’OpenStreetMap a pantalla completa, amb una barra a dalt.
+Una sola pantalla: el **mapa** d’OpenStreetMap a pantalla completa, amb una barra que flota: baix al
+mòbil i dalt a les pantalles amples (des de 720 px).
 
-- **Barra de dalt**: Kevin (l'assistent), el botó de **compte** (👤) i el d'**accessibilitat** (♿).
-  En tocar Kevin, la barra es desplega cap avall amb les preguntes: per a qui és l'ajuda, en quin
-  municipi i quin tipus de lloc. Cada resposta filtra a l'API i el mapa mostra els centres que queden.
-  Al mòbil, Kevin té a més un botó redó que flota baix a l'esquerra i obri el mateix panell.
+- **Barra**: Kevin (l'assistent), el botó de **compte** (👤) i el d'**accessibilitat** (♿).
+  En tocar Kevin, la barra es desplega (cap amunt al mòbil, cap avall a les amples) amb les
+  preguntes: per a qui és l'ajuda, en quin municipi i quin tipus de lloc. Cada resposta filtra a
+  l'API i el mapa mostra els centres que queden.
   Les opcions porten una icona segons el tipus. Botons: tornar arrere, «Qualsevol» i «Veure els N serveis».
 - **Vacants**: si ha iniciat sessió una persona que busca feina, dalt del panell de Kevin es tria
   **Serveis | Vacants**. A «Vacants» pregunta on busca feina i de què, i obri la fitxa de cada oferta.

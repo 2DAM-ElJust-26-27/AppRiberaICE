@@ -10,6 +10,9 @@ import 'package:connectant_ribera/domain/repositories/repositorio_centros.dart';
 import 'package:connectant_ribera/domain/repositories/repositorio_servicios.dart';
 import 'package:connectant_ribera/ui/l10n/textos.dart';
 import 'package:connectant_ribera/ui/screens/pantalla_centros.dart';
+import 'package:connectant_ribera/ui/widgets/asistente/barra_kevin.dart';
+import 'package:connectant_ribera/ui/widgets/asistente/panel_kevin.dart';
+import 'package:connectant_ribera/ui/widgets/centros/atribucion_mapa.dart';
 import 'package:connectant_ribera/ui/widgets/centros/mapa_centros.dart';
 
 class _Centros implements RepositorioCentros {
@@ -27,14 +30,17 @@ class _Servicios implements RepositorioServicios {
   Future<Servicio> obtenerServicio(int id) async => Servicio(id: id, nombre: 'Ajuda a domicili');
 }
 
-Future<void> _abrir(WidgetTester tester, Size tamano) async {
+Future<void> _abrir(WidgetTester tester, Size tamano, {double escala = 1, double bordeInferior = 0}) async {
   tester.view.physicalSize = tamano;
   tester.view.devicePixelRatio = 1;
+  tester.view.padding = FakeViewPadding(bottom: bordeInferior);
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
     locale: const Locale('ca'),
     supportedLocales: Textos.idiomas,
     localizationsDelegates: const [Textos.delegado, ...GlobalMaterialLocalizations.delegates],
+    builder: (context, hijo) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(escala)), child: hijo!),
     home: PantallaCentros(repositorioCentros: _Centros(), repositorioServicios: _Servicios(),
       abrirCentro: (contexto, id) {}, abrirServicio: (contexto, id) {}),
   ));
@@ -53,27 +59,42 @@ void main() {
     });
   }
 
-  testWidgets('En el móvil Kevin flota abajo a la izquierda y abre el panel', (tester) async {
+  for (final (nombre, tamano, escala) in [
+    ('letra normal', const Size(390, 844), 1.0),
+    ('letra muy grande', const Size(320, 640), 1.5),
+  ]) {
+    testWidgets('En el móvil la barra entera va abajo y no tapa el zoom ni el crédito ($nombre)', (tester) async {
+      await _abrir(tester, tamano, escala: escala, bordeInferior: 34);
+      final barra = tester.getRect(find.byType(BarraKevin));
+      expect(barra.bottom, tamano.height - 34 - 12);
+      // Kevin y accesibilidad van dentro, sin ningún botón aparte.
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(barra.contains(tester.getCenter(find.byIcon(Icons.accessibility_new))), isTrue);
+      if (escala == 1) expect(barra.contains(tester.getCenter(_kevin)), isTrue);
+
+      final credito = tester.getRect(find.byType(AtribucionMapa));
+      expect(credito.bottom, lessThan(barra.top));
+      expect(tester.getRect(find.widgetWithIcon(IconButton, Icons.remove)).bottom, lessThanOrEqualTo(credito.top));
+    });
+  }
+
+  testWidgets('En el móvil el panel se despliega hacia arriba y se recoge', (tester) async {
     await _abrir(tester, const Size(390, 844));
-    expect(_kevin, findsOneWidget);
-    final boton = tester.getRect(find.byType(FloatingActionButton));
-    expect(boton.left, 16);
-    expect(boton.bottom, 844 - 16);
-
-    await tester.tap(find.byType(FloatingActionButton));
+    final cerrada = tester.getRect(find.byType(BarraKevin));
+    await tester.tap(_kevin.first);
     await tester.pumpAndSettle();
-    expect(find.byType(FloatingActionButton), findsNothing);
-    expect(find.byIcon(Icons.expand_less), findsOneWidget);
+    final abierta = tester.getRect(find.byType(BarraKevin));
+    expect(abierta.bottom, cerrada.bottom);
+    expect(abierta.top, lessThan(cerrada.top));
+    expect(tester.getRect(find.byType(PanelKevin)).bottom, lessThanOrEqualTo(cerrada.top));
 
-    // Al cerrar el panel desde la barra, el botón vuelve.
-    await tester.tap(find.byIcon(Icons.expand_less));
+    await tester.tap(find.byIcon(Icons.expand_more));
     await tester.pumpAndSettle();
-    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(tester.getRect(find.byType(BarraKevin)), cerrada);
   });
 
   testWidgets('En el PC Kevin sigue en la barra de arriba', (tester) async {
     await _abrir(tester, const Size(1280, 800));
-    expect(find.byType(FloatingActionButton), findsNothing);
     expect(_kevin, findsOneWidget);
     expect(tester.getCenter(_kevin).dy, lessThan(80));
   });
@@ -83,8 +104,8 @@ void main() {
     tester.widget<MapaCentros>(find.byType(MapaCentros)).alVerLista();
     await tester.pumpAndSettle();
     expect(find.text('Centre de dia'), findsOneWidget);
-    // Kevin no tapa la píldora.
-    expect(tester.getRect(find.byType(FloatingActionButton))
+    // La barra no tapa la píldora.
+    expect(tester.getRect(find.byType(BarraKevin))
       .overlaps(tester.getRect(find.widgetWithText(FilledButton, 'Veure el mapa'))), isFalse);
 
     await tester.tap(find.text('Veure el mapa'));

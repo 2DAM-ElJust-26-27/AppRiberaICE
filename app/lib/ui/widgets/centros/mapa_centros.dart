@@ -16,8 +16,11 @@ class MapaCentros extends StatefulWidget {
   final VoidCallback alFallar;
   final VoidCallback alVerLista;
   final ValueChanged<Centro> alSeleccionar;
+  /// Alto que tapa la barra de Kevin cuando está abajo: los botones y el crédito van por encima.
+  final double huecoAbajo;
   const MapaCentros({super.key, required this.centros, required this.mapaBaseFalla,
-    required this.alFallar, required this.alVerLista, required this.alSeleccionar});
+    required this.alFallar, required this.alVerLista, required this.alSeleccionar,
+    this.huecoAbajo = 0});
 
   @override
   State<MapaCentros> createState() => _MapaCentrosState();
@@ -43,8 +46,8 @@ class _MapaCentrosState extends State<MapaCentros> {
   Widget build(BuildContext context) {
     final conUbicacion = widget.centros.where((c) => c.tieneUbicacion).toList();
     final esquema = Theme.of(context).colorScheme;
-    // Margen de la barra de gestos del móvil, si la hay.
-    final abajo = MediaQuery.paddingOf(context).bottom;
+    // Margen de la barra de gestos del móvil, si la hay, y de la barra de Kevin.
+    final abajo = MediaQuery.paddingOf(context).bottom + widget.huecoAbajo;
     return Stack(children: [
       FlutterMap(mapController: _controlador,
         options: const MapOptions(initialCenter: LatLng(39.15, -0.35), initialZoom: 10,

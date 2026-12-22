@@ -1,4 +1,4 @@
-/// Preguntas de Kevin. Van dentro de la barra de arriba cuando se despliega,
+/// Preguntas de Kevin. Van dentro de la barra cuando se despliega,
 /// encima del mapa, que sigue mostrando solo los centros que encajan con las respuestas.
 library;
 

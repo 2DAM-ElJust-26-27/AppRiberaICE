@@ -1,11 +1,10 @@
 /// Pantalla única de la app: el mapa de centros con el asistente Kevin.
 ///
-/// - Arriba flota la barra de Kevin (con el botón de accesibilidad). Al tocarla, la barra
-///   crece hacia abajo y dentro aparecen las preguntas, encima del mapa.
+/// - La barra de Kevin (con los botones de cuenta y accesibilidad) flota sobre el mapa: en el
+///   móvil, abajo, y crece hacia arriba; en pantallas amplias, arriba, y crece hacia abajo.
+///   Dentro aparecen las preguntas.
 /// - Cada respuesta confirmada filtra, en la API, los servicios del panel y los centros
 ///   del mapa a la vez: para quién (colectivo), dónde (municipio) y qué tipo de lugar.
-/// - En el móvil, el botón redondo de Kevin flota abajo a la izquierda; en pantallas
-///   amplias va dentro de la barra.
 /// - Si el mapa no carga, su aviso lleva a la lista de los mismos centros; desde la lista,
 ///   la píldora «Ver el mapa» devuelve al mapa.
 library;
@@ -52,6 +51,9 @@ class PantallaCentros extends StatefulWidget {
 }
 
 class _PantallaCentrosState extends State<PantallaCentros> {
+  /// Separación entre la barra y el borde de la pantalla.
+  static const double _margenBarra = 12;
+
   // Respuestas de Kevin: null = «Cualquiera». Se conservan al retroceder o al cerrar el panel.
   final List<Referencia?> _respuestas = [null, null, null];
   int _paso = 0;               // pregunta actual (0, 1, 2); 3 = ya no quedan preguntas
@@ -143,22 +145,24 @@ class _PantallaCentrosState extends State<PantallaCentros> {
     resumen: _resumen,
     abierto: _kevinAbierto,
     flotante: flotante,
+    abajo: !esPantallaAmplia(context),
     alAbrir: () => setState(() => _kevinAbierto = !_kevinAbierto),
     alQuitarFiltros: _reiniciar,
     desplegado: _kevinAbierto ? _panel() : null,
     botonCuenta: widget.botonCuenta,
   );
 
-  /// Botón redondo de Kevin en el móvil: abajo a la izquierda, a mano del pulgar.
-  Widget _botonKevin() => FloatingActionButton(
-    heroTag: null,
-    tooltip: tr(context, 'abrirKevin'),
-    shape: const CircleBorder(),
-    backgroundColor: Theme.of(context).colorScheme.primary,
-    foregroundColor: Theme.of(context).colorScheme.onPrimary,
-    onPressed: () => setState(() => _kevinAbierto = true),
-    child: const Icon(Icons.support_agent, size: 28),
-  );
+  /// La barra en su sitio: abajo en el móvil, a mano del pulgar; arriba en pantallas amplias.
+  Widget _barraColocada(BuildContext context) {
+    if (!esPantallaAmplia(context)) {
+      return Positioned(left: 0, right: 0, bottom: 0, child: SafeArea(top: false, child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, _margenBarra), child: _barra(flotante: true))));
+    }
+    return Positioned(top: 0, left: 0, right: 0, child: SafeArea(bottom: false, child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, _margenBarra, 16, 0),
+      // Sobre la lista, cerrada, no lleva sombra.
+      child: _limitarAncho(context, _barra(flotante: !_verLista || _kevinAbierto)))));
+  }
 
   /// Panel de Kevin. Si hay un buscador de empleo con sesión, arriba se elige
   /// «Serveis» o «Vacants»; para el resto, Kevin es el de siempre.
@@ -205,38 +209,32 @@ class _PantallaCentrosState extends State<PantallaCentros> {
   @override
   Widget build(BuildContext context) {
     final abajo = MediaQuery.paddingOf(context).bottom;
+    // Lo que ocupa la barra: arriba en pantallas amplias, abajo en el móvil.
+    final huecoBarra = _margenBarra + BarraKevin.alto(context);
+    final amplia = esPantallaAmplia(context);
+    final huecoAbajo = amplia ? 0.0 : huecoBarra;
     return Scaffold(
       body: Stack(children: [
         if (_verLista)
-          // Lista: la barra queda fija arriba y la lista pasa por debajo.
-          SafeArea(bottom: false, child: Stack(children: [
-            Padding(padding: EdgeInsets.only(top: 12 + BarraKevin.alto(context)), child: _conCentros((centros) => ListaCentros(
-              centros: centros, alAbrir: _abrirCentro,
+          SafeArea(bottom: false, child: Padding(
+            padding: EdgeInsets.only(top: amplia ? huecoBarra : _margenBarra),
+            child: _conCentros((centros) => ListaCentros(
+              centros: centros, alAbrir: _abrirCentro, huecoAbajo: huecoAbajo,
               cabecera: [TituloLista(titulo: tr(context, 'centros'),
-                recuento: tr(context, 'numResultados', {'cantidad': centros.length}))]))),
-            // La barra (y Kevin, al desplegarse) queda encima de la lista.
-            Positioned(top: 12, left: 16, right: 16,
-              child: _limitarAncho(context, _barra(flotante: _kevinAbierto))),
-          ]))
-        else ...[
+                recuento: tr(context, 'numResultados', {'cantidad': centros.length}))]))))
+        else
           // Mapa a pantalla completa; la barra de Kevin flota encima.
           Positioned.fill(child: _conCentros((centros) => MapaCentros(centros: centros,
-            mapaBaseFalla: _mapaBaseFalla, alFallar: _mapaNoCarga,
+            mapaBaseFalla: _mapaBaseFalla, alFallar: _mapaNoCarga, huecoAbajo: huecoAbajo,
             alVerLista: () => setState(() => _verLista = true),
             alSeleccionar: (centro) => mostrarTarjetaCentro(context, centro, _abrirCentro)))),
-          Positioned(top: 0, left: 0, right: 0, child: SafeArea(bottom: false, child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            // Al abrir Kevin, la barra crece hacia abajo con las preguntas dentro.
-            child: _limitarAncho(context, _barra(flotante: true))))),
-        ],
         // Con el panel cerrado: en la lista, la píldora para volver al mapa.
         if (!_kevinAbierto && _verLista)
-          Positioned(left: 0, right: 0, bottom: 16 + abajo, child: Center(child: PildoraFlotante(
+          Positioned(left: 0, right: 0, bottom: 16 + huecoAbajo + abajo, child: Center(child: PildoraFlotante(
             icono: Icons.map_outlined, texto: tr(context, 'verMapa'),
             alPulsar: () => setState(() => _verLista = false)))),
-        // En el móvil, Kevin flota abajo a la izquierda (en la lista, por encima de la píldora).
-        if (!_kevinAbierto && !esPantallaAmplia(context))
-          Positioned(left: 16, bottom: (_verLista ? 80 : 16) + abajo, child: _botonKevin()),
+        // La barra (y Kevin, al desplegarse) queda encima de todo.
+        _barraColocada(context),
       ]),
     );
   }
